@@ -577,6 +577,9 @@ body.k5-lock{overflow:hidden}
 /* アプリごとの直近30日（同心円） */
 .rg{display:grid;gap:12px}
 .rg-wrap{position:relative;width:min(100%,272px);margin:4px auto 0}
+.rg-arc.full{animation:rgGlow .9s ease-out var(--gd,0s) both}
+@keyframes rgGlow{0%{filter:drop-shadow(0 0 0 var(--c))}45%{filter:drop-shadow(0 0 9px var(--c))}100%{filter:drop-shadow(0 0 4px var(--c))}}
+@media (prefers-reduced-motion:reduce){.rg-arc.full{animation:none;filter:drop-shadow(0 0 4px var(--c))}}
 .rg-wrap svg{display:block;width:100%;height:auto}
 .rg-arc{transition:stroke-dashoffset 1.1s cubic-bezier(.2,.8,.2,1)}
 .rg-c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
@@ -2178,11 +2181,15 @@ const RING_TIP={academy:"今日のレッスンを1話だけ読む",shugyo:"ホ�
 function last30(a){ const set=new Set(appDays(a).map(normDay)); let n=0; const d=new Date(); for(let i=0;i<30;i++){ if(set.has(dkey(d))) n++; d.setDate(d.getDate()-1);} return n; }
 function ringBlock(){
   const L=S.hub.map(a=>({a,n:last30(a)})); if(!L.length) return "";
+  /* 1つの輪を3本のゲージ（10日ずつ）で作る。切れ目が10・20・30日の節目 */
   const W2=272, C=W2/2, sw=10, gap=5, rOut=C-sw/2-2, rs=L.map((_,i)=>rOut-(L.length-1-i)*(sw+gap));
-  const arcs=L.map((x,i)=>{ const r=rs[i], c=2*Math.PI*r, f=Math.min(1,x.n/30);
-    return `<circle cx="${C}" cy="${C}" r="${r}" fill="none" stroke="${x.a.color}" stroke-opacity=".14" stroke-width="${sw}"/>
-      <circle class="rg-arc" cx="${C}" cy="${C}" r="${r}" fill="none" stroke="${x.a.color}" stroke-width="${sw}" stroke-linecap="round"
-        stroke-dasharray="${c}" stroke-dashoffset="${c}" data-off="${c*(1-f)}" transform="rotate(-90 ${C} ${C})"${f?``:` style="display:none"`}/>`; }).join("");
+  const arcs=L.map((x,i)=>{ const r=rs[i], c=2*Math.PI*r, gl=sw+5, sl=c/3-gl, rot=k=>-90+k*120+(gl/2)/r*180/Math.PI;
+    /* 1本目→2本目→3本目の順に、前のゲージが満ちてから次がふわっと伸びる */
+    const T=.75, dl=k=>Math.min(k,Math.floor(x.n/10))*T;
+    return [0,1,2].map(k=>{ const fk=Math.max(0,Math.min(1,(x.n-k*10)/10)), tf=`transform="rotate(${rot(k)} ${C} ${C})"`, du=(.25+T*fk).toFixed(2);
+      return `<circle cx="${C}" cy="${C}" r="${r}" fill="none" stroke="${x.a.color}" stroke-opacity=".14" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${sl} ${c}" ${tf}/>`
+        +(fk?`<circle class="rg-arc${fk>=1?" full":""}" cx="${C}" cy="${C}" r="${r}" fill="none" stroke="${x.a.color}" stroke-width="${sw}" stroke-linecap="round"
+        stroke-dasharray="${sl} ${c}" stroke-dashoffset="${sl}" data-off="${sl*(1-fk)}" ${tf} style="--c:${x.a.color};transition:stroke-dashoffset ${du}s cubic-bezier(.33,0,.2,1) ${dl(k)}s;--gd:${(dl(k)+ +du).toFixed(2)}s"/>`:""); }).join(""); }).join("");
   const tot=unionDays(); let td=0; { const d=new Date(); for(let i=0;i<30;i++){ if(tot.has(dkey(d))) td++; d.setDate(d.getDate()-1);} }
   const core=L.filter(x=>x.a.id!=="mini"&&x.a.id!=="news");
   const best=[...core].sort((p,q)=>q.n-p.n)[0], weak=[...core].sort((p,q)=>p.n-q.n)[0];
@@ -2190,6 +2197,8 @@ function ringBlock(){
   if(best&&best.n) tips.push(`<li class="up"><b style="color:${best.a.color}">${best.a.name}</b>が30日中${best.n}日。いちばん伸びてる。この調子で。</li>`);
   if(weak&&weak!==best&&weak.n<15) tips.push(`<li class="dn"><b style="color:${weak.a.color}">${weak.a.name}</b>は30日中${weak.n}日で伸び悩み中。${RING_TIP[weak.a.id]?`まずは「${RING_TIP[weak.a.id]}」から。`:""}</li>`);
   const nw=L.find(x=>x.a.id==="news"); if(nw&&nw.n===0) tips.push(`<li><b style="color:${nw.a.color}">週刊ENDO通信</b>はまだ0日。月曜の新しい号で2〜3本だけ読んでみよう。</li>`);
+  { const nx=core.filter(x=>x.n<30).map(x=>({...x,g:Math.ceil((x.n+1)/10)*10})).map(x=>({...x,left:x.g-x.n})).sort((p,q)=>p.left-q.left||q.n-p.n)[0];
+    if(nx) tips.push(`<li class="nx">次の節目：<b style="color:${nx.a.color}">${nx.a.name}</b>があと${nx.left}日で${nx.g}日ライン。</li>`); }
   if(!tips.length) tips.push(`<li>どのアプリもバランスよく伸びてる。いい流れ。</li>`);
   return `<h2 class="ms-h">アプリごとの直近30日</h2>
     <div class="tile rg">
@@ -2197,7 +2206,7 @@ function ringBlock(){
         <div class="rg-c"><b>${td}<small>/30</small></b><span>取り組んだ日</span></div></div>
       <ul class="rg-l">${[...L].reverse().map(x=>`<li><i style="background:${x.a.color}">${x.a.mark}</i><span>${x.a.name}</span><b>${x.n}<small>/30日</small></b></li>`).join("")}</ul>
       <ul class="rg-tip">${tips.join("")}</ul>
-      <p class="rg-note">内側から1本ずつ各アプリ。1周＝30日。</p>
+      <p class="rg-note">内側から1本ずつ各アプリ。1周＝30日、ゲージ1本＝10日。</p>
     </div>${egBreak()}`;
 }
 function ringAnim(){ const go=()=>document.querySelectorAll(".rg-arc").forEach(c=>c.style.strokeDashoffset=c.dataset.off);
