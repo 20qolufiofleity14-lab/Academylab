@@ -441,6 +441,27 @@ nav button.on{color:var(--lime);text-shadow:0 0 10px rgba(212,255,58,.6)}
 .k5-row .tile{min-height:132px;display:flex;flex-direction:column}
 .k5-sn{margin-top:auto;font-size:11px;font-weight:700;color:#3a0f22}
 .tile.streak.lit{box-shadow:inset 0 0 0 2px rgba(255,255,255,.55)}
+/* ---- 未完了だけ光らせる（2026-12）：継続カードは達成で色が付く／巻物・PRIMEは未完了の間だけ脈打つ ---- */
+.tile.streak:not(.lit){background:var(--panel);border:1px solid color-mix(in srgb,var(--hot) 45%,var(--line));color:var(--fg)}
+.tile.streak:not(.lit) .k{color:var(--muted)}
+.tile.streak:not(.lit) .v{color:var(--hot)}
+.tile.streak:not(.lit) .v small,.tile.streak:not(.lit) .k5-sn{color:var(--muted)!important}
+.lift{display:flex;flex-direction:column;min-width:0;position:relative;transition:transform .2s}
+.lift>.tile,.lift>.pr{flex:1}
+.lift.on{z-index:1}
+/* 未完了：ネオンの枠を太く＋外側にやわらかい光（ゆっくり呼吸） */
+.lift-l{filter:drop-shadow(0 0 5px rgba(212,255,58,.55));animation:glL 2.8s ease-in-out infinite}
+.lift-p{filter:drop-shadow(0 0 5px rgba(255,74,61,.55));animation:glP 2.8s ease-in-out infinite}
+@keyframes glL{50%{filter:drop-shadow(0 0 11px rgba(212,255,58,.85))}}
+@keyframes glP{50%{filter:drop-shadow(0 0 11px rgba(255,74,61,.85))}}
+.tile.k5.todo{border:2px solid var(--lime);box-shadow:inset 0 0 18px rgba(212,255,58,.14)}
+.tile.k5.todo .k{color:var(--lime);font-weight:700}
+.pr.todo{border:2px solid #ff4a3d;box-shadow:inset 0 0 18px rgba(255,74,61,.12)}
+.pr .pr-ws{background:#e8322e;color:#fff}
+.pr.todo .pr-lb:first-child{border-color:#ff4a3d}
+.todo-badge{position:absolute;z-index:2;top:-9px;right:-7px;min-width:24px;height:24px;padding:0 6px;box-sizing:border-box;border-radius:12px;display:grid;place-items:center;background:var(--lime);color:#121400;font:700 13px/1 var(--f-num);box-shadow:0 0 0 3px var(--bg,#0f0b1a)}
+.todo-badge.p{background:#ff4a3d;color:#fff}
+@media (prefers-reduced-motion:reduce){.lift-l,.lift-p{animation:none}}
 .tile.k5{border:1px solid var(--lime)}
 .k5-dots{display:flex;gap:4px;margin:6px 0 10px}
 .k5-dots i{flex:1;height:7px;background:#3a3157;transform:skewX(-14deg)}
@@ -1148,12 +1169,12 @@ function k5Tiles(){
   const today=dkey(new Date()), lit=unionDays().has(today)||!!W.freeze[today];
   const n=k5Count(), done=n>=K5_N, col=K5_COL[new Date().getDay()];
   return `<div class="grid2 k5-row">
-    <div class="tile streak ${lit?"lit":""}"><div class="k">継続日数（全アプリ）</div><div class="v">${unionStreak()}<small style="color:#3a0f22"> 日</small></div><div class="k5-sn">${lit?"✓ 今日もつながった":"巻物を解けば今日もつながる"}</div></div>
-    <div class="tile k5 ${done?"done":""}" ${done?`style="--k5c:${col[0]};--k5r:${col[1]}"`:""}>
+    <div class="tile streak ${lit?"lit":""}"><div class="k">継続日数（全アプリ）</div><div class="v">${unionStreak()}<small style="color:${lit?"#3a0f22":"var(--muted)"}"> 日</small></div><div class="k5-sn">${lit?"✓ 今日もつながった":"巻物を解けば今日もつながる"}</div></div>
+    <div class="lift ${done?"":"on lift-l"}">${done?"":`<b class="todo-badge">${K5_N-n}</b>`}<div class="tile k5 ${done?"done":"todo"}" ${done?`style="--k5c:${col[0]};--k5r:${col[1]}"`:""}>
       <div class="k">今日の巻物</div><div class="v">${n}<small>/${K5_N}</small></div>
       <div class="k5-dots" aria-hidden="true">${Array.from({length:K5_N},(_,i)=>`<i class="${i<n?"on":""}"></i>`).join("")}</div>
       ${done? `<div class="k5-ok">✓ 今日クリア</div>` : `<button class="cta k5-go" id="k5go">${n>0?"続きから ▶":"5問解く ▶"}</button>`}
-    </div>
+    </div></div>
   </div>`;
 }
 function k5Open(){
@@ -1255,7 +1276,8 @@ function p5Svg(){
 function primeCard(){
   const d=prLoad(), k=dkey(new Date()), w=d.w[k], last=prLastW(d,k), lg=d.log[k], done=!!(lg&&lg.lv>0), wk=prWeek(d);
   const diff=(w!=null&&last!=null)? Math.round((w-last)*10)/10 : null;
-  return `<div class="pr">
+  const todo=(w==null||!done);
+  return `<div class="lift ${todo?"on lift-p":""}">${todo?`<b class="todo-badge p">${(w==null?1:0)+(done?0:1)}</b>`:""}<div class="pr ${todo?"todo":""}">
     <div class="pr-h"><b class="pr-logo">P</b><span>PRIME</span><em>今週 ${wk}/${d.target}回</em><a class="pr-more" href="${prUrl()}">PRIMEで深める →</a></div>
     <div class="pr-body"><div class="pr-main">
     ${(w!=null&&!prEdit)? `<div class="pr-w done"><span>体重</span><b>${w.toFixed(1)}<small> kg</small></b>${diff!=null?`<em>${diff>0?"+":""}${diff.toFixed(1)}</em>`:""}<button class="back pr-fix" id="prFix">直す</button></div>`
@@ -1265,7 +1287,7 @@ function primeCard(){
     ${(()=>{ const a=(d.am&&d.am[k])||{}, mo=!!a.one, nt=!!((d.good&&Array.isArray(d.good[k])&&d.good[k].some(x=>x))||a.od);
       return `<div class="pr-jr"><button class="pr-jb ${mo?"on":""}" id="prJm"><i>☀</i>朝<small>${mo?"✓ 決めた":"方向を決める"}</small></button><button class="pr-jb nt ${nt?"on":""}" id="prJn"><i>☾</i>夜<small>${nt?"✓ 締めた":"ふりかえり"}</small></button></div>`; })()}
     </div>${p5Svg()}</div>
-  </div>`;
+  </div></div>`;
 }
 function bindPrime(){
   const rr=()=>{ const y=window.scrollY; home(); window.scrollTo(0,y); };
