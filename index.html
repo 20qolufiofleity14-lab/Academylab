@@ -1859,15 +1859,56 @@ function gameScreen(){
     .gline{font-size:11px;color:var(--dim,var(--muted));font-variant-numeric:tabular-nums}
     .gsoon{border-style:dashed;cursor:default;justify-content:center;align-items:center;text-align:center;opacity:.75}
     .gsoon .gart{width:56%;background:transparent;box-shadow:none;border:2px dashed var(--line)}
+    .gbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 0 10px}
+    .gseg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--panel)}
+    .gseg button{border:0;background:none;color:var(--muted);font:inherit;font-size:12px;font-weight:700;padding:6px 12px;border-radius:999px;cursor:pointer}
+    .gseg button.on{background:var(--lime);color:#0f0b1a}
+    .ghint{font-size:11px;color:var(--muted)}
+    .glist{display:flex;flex-direction:column;gap:8px}
+    .glrow{display:flex;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;transition:box-shadow .15s}
+    .glrow.drag{position:relative;z-index:5;box-shadow:0 10px 24px rgba(0,0,0,.45);border-color:var(--lime);transition:none}
+    .glopen{flex:1;min-width:0;display:flex;align-items:center;gap:12px;background:none;border:0;color:inherit;font:inherit;text-align:left;padding:8px 4px 8px 8px;cursor:pointer}
+    .glico{position:relative;width:40px;height:40px;flex:none;border-radius:10px;overflow:hidden;display:flex;align-items:center;justify-content:center}
+    .glico svg{width:80%;height:80%}
+    .glico img{max-width:100%}
+    .glname{flex:1;min-width:0;font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .glbadge{font-size:10px;font-weight:800;padding:3px 7px;border-radius:999px;background:rgba(255,255,255,.08);color:var(--muted);white-space:nowrap}
+    .glbadge.hot{background:var(--lime);color:#0f0b1a}
+    .glgrip{flex:none;width:48px;align-self:stretch;display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--muted);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;border-left:1px solid var(--line)}
     .gsoon .gart::before{display:none}`; document.head.appendChild(st); }
-  const cards=GAMES.map((g,i)=>{ const s=g.st();
+  const GS_KEY="gameShelf.v1", gs=Object.assign({order:[],view:"card"},readLS(GS_KEY)||{});
+  const saveGS=()=>{ try{ localStorage.setItem(GS_KEY,JSON.stringify(gs)); }catch(e){} };
+  const ids=GAMES.map(g=>g.id), known=gs.order.filter(id=>ids.includes(id)), fresh=ids.filter(id=>!known.includes(id));
+  const order=fresh.concat(known); /* 新しく足したゲームは先頭に出す */
+  if(order.join()!==gs.order.join()){ gs.order=order; saveGS(); }
+  const G=id=>GAMES.findIndex(g=>g.id===id);
+  const cards=order.map(id=>{ const i=G(id), g=GAMES[i], s=g.st();
     return `<button class="gcard" data-g="${i}"><div class="gart" style="background:${g.bg}">${GICON[g.id]||""}${s.badge?`<span class="gbadge ${s.hot?"hot":""}">${s.badge}</span>`:""}</div>
       <div class="gname">${g.name}</div><div class="gdesc">${g.desc}</div><div class="gtags">${g.tags.map(t=>`<span>${t}</span>`).join("")}</div><div class="gline">${s.line}</div></button>`; }).join("");
-  app.innerHTML = `<section class="screen"><div><div class="eyebrow">MINI GAME</div><h1 class="title">ミニゲーム</h1></div>${quizSwitch()}
-    <div class="gshelf">${cards}<div class="gcard gsoon"><div class="gart"><span style="font-size:28px;opacity:.6">＋</span></div><div class="gname" style="font-size:13px">次のゲーム</div><div class="gdesc" style="min-height:0">準備中</div></div></div></section>`;
+  const rows=order.map(id=>{ const i=G(id), g=GAMES[i], s=g.st();
+    return `<div class="glrow" data-id="${g.id}"><button class="glopen" data-g="${i}"><span class="glico" style="background:${g.bg}">${GICON[g.id]||""}</span><span class="glname">${g.name}</span>${s.badge?`<span class="glbadge ${s.hot?"hot":""}">${s.badge}</span>`:""}</button><span class="glgrip" aria-label="並び替え">≡</span></div>`; }).join("");
+  const bar=`<div class="gbar"><div class="gseg"><button data-v="card" class="${gs.view==="card"?"on":""}">▦ カード</button><button data-v="list" class="${gs.view==="list"?"on":""}">☰ リスト</button></div>${gs.view==="list"?'<span class="ghint">≡ をつかんで上下に動かすと並び替え</span>':""}</div>`;
+  const body = gs.view==="list" ? `<div class="glist">${rows}</div>`
+    : `<div class="gshelf">${cards}<div class="gcard gsoon"><div class="gart"><span style="font-size:28px;opacity:.6">＋</span></div><div class="gname" style="font-size:13px">次のゲーム</div><div class="gdesc" style="min-height:0">準備中</div></div></div>`;
+  app.innerHTML = `<section class="screen"><div><div class="eyebrow">MINI GAME</div><h1 class="title">ミニゲーム</h1></div>${quizSwitch()}${bar}${body}</section>`;
   bindQuizSwitch();
-  app.querySelectorAll(".gcard[data-g]").forEach(b=>b.onclick=()=>openGame(GAMES[+b.dataset.g]));
+  app.querySelectorAll(".gseg [data-v]").forEach(b=>b.onclick=()=>{ gs.view=b.dataset.v; saveGS(); gameScreen(); });
+  app.querySelectorAll(".gcard[data-g],.glopen[data-g]").forEach(b=>b.onclick=()=>openGame(GAMES[+b.dataset.g]));
+  const list=app.querySelector(".glist");
+  if(list) list.querySelectorAll(".glgrip").forEach(h=>{
+    h.onpointerdown=e=>{ e.preventDefault(); const row=h.closest(".glrow"); let y0=e.clientY; row.classList.add("drag");
+      try{ h.setPointerCapture(e.pointerId); }catch(_){}
+      const mv=ev=>{ let dy=ev.clientY-y0;
+        const nx=row.nextElementSibling, pv=row.previousElementSibling;
+        if(nx && dy>nx.offsetHeight/2){ list.insertBefore(nx,row); y0+=nx.offsetHeight+8; dy=ev.clientY-y0; }
+        else if(pv && dy<-pv.offsetHeight/2){ list.insertBefore(row,pv); y0-=pv.offsetHeight+8; dy=ev.clientY-y0; }
+        row.style.transform=`translateY(${dy}px)`; };
+      const up=()=>{ row.style.transform=""; row.classList.remove("drag"); h.removeEventListener("pointermove",mv); h.removeEventListener("pointerup",up); h.removeEventListener("pointercancel",up);
+        gs.order=[...list.querySelectorAll(".glrow")].map(r=>r.dataset.id); saveGS(); };
+      h.addEventListener("pointermove",mv); h.addEventListener("pointerup",up); h.addEventListener("pointercancel",up); };
+  });
 }
+
 function openGame(g){
   if(g.ext){ try{ localStorage.setItem(g.id+".opened",JSON.stringify(dkey(new Date()))); }catch(e){}
     const w=window.open(g.url,"_blank","noopener"); if(!w) location.href=g.url; return; }
