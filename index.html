@@ -2504,7 +2504,10 @@ function bindBk(){ const g=document.getElementById("bkGo"); if(g) g.onclick=xfer
 
 /* ---------- 自動同期（PC⇔スマホ）：自分のGitHubの非公開Gistに全アプリの記録を置いて、開くたびに取り込み・変わったら送る ---------- */
 const SYNC_CFG="sync_cfg", SYNC_META="sync_meta", SYNC_FILE="academy-sync.json";
-function syncCfg(){ try{ return JSON.parse(localStorage.getItem(SYNC_CFG)||"null"); }catch(e){ return null; } }
+function syncCfg(){ let c=null; try{ c=JSON.parse(localStorage.getItem(SYNC_CFG)||"null"); }catch(e){}
+  /* この端末で決めた期限が来たら、合鍵（トークン）をこの端末から消す */
+  if(c&&c.until&&Date.now()>c.until){ localStorage.removeItem(SYNC_CFG); localStorage.removeItem(SYNC_META); return null; }
+  return c; }
 function syncMeta(){ try{ return JSON.parse(localStorage.getItem(SYNC_META)||"{}"); }catch(e){ return {}; } }
 function syncSetMeta(m){ localStorage.setItem(SYNC_META,JSON.stringify(m)); }
 function syncSnap(){ const o={}; for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(!XFER_SKIP.includes(k)) o[k]=localStorage.getItem(k); } return o; }
@@ -2546,36 +2549,48 @@ async function syncNow(){ const c=syncCfg(); if(!c||!c.token||!c.gist||syncBusy)
   } catch(e){ const m=syncMeta(); m.err=e.message||String(e); syncSetMeta(m); return "error"; }
   finally{ syncBusy=false; } }
 /* 初回の設定：トークンを入れると、既存の保管場所を探し、なければ非公開Gistを作る */
-async function syncSetup(token){ token=String(token||"").trim(); if(!token) throw new Error("トークンを貼り付けてください");
+async function syncSetup(token,days){ token=String(token||"").trim(); if(!token) throw new Error("トークンを貼り付けてください");
   const ua=/iPhone|iPad|Android/i.test(navigator.userAgent)? "スマホ/タブレット":"PC";
-  localStorage.setItem(SYNC_CFG,JSON.stringify({token,dev:ua}));
+  const until= days>0? Date.now()+days*864e5 : 0;
+  localStorage.setItem(SYNC_CFG,JSON.stringify({token,dev:ua,until}));
   let gid=null;
   for(let p=1;p<=5&&!gid;p++){ const list=await syncApi("/gists?per_page=100&page="+p); if(!list.length) break;
     const hit=list.find(g=>g.files&&g.files[SYNC_FILE]); if(hit) gid=hit.id; }
   let found=!!gid;
   if(!gid){ const g=await syncApi("/gists",{method:"POST",body:JSON.stringify({description:"内分泌アカデミーの同期データ（消さないでください）",public:false,files:{[SYNC_FILE]:{content:"{}"}}})}); gid=g.id; }
-  localStorage.setItem(SYNC_CFG,JSON.stringify({token,gist:gid,dev:ua}));
+  localStorage.setItem(SYNC_CFG,JSON.stringify({token,gist:gid,dev:ua,until}));
   /* つなぐ前の手元の記録も消さないよう、初回は必ず足し合わせ扱いにする。先につないだ端末（メイン）があれば、食い違う設定値はそちらを優先 */
   syncSetMeta({rev:"",keys:{},preferCloud:found});
   const r=await syncNow(); if(r==="error") throw new Error(syncMeta().err);
   return found; }
+const SYNC_TOKEN_URL="https://github.com/settings/tokens/new?scopes=gist&description=Academy%20sync";
+const SYNC_EXP={0:"No expiration",7:"7 days",30:"30 days",90:"90 days"};
+function syncDate(t){ const d=new Date(t); return d.getFullYear()+"/"+(d.getMonth()+1)+"/"+d.getDate(); }
+function syncTokInput(){ return `<input id="syTok" placeholder="ghp_…" autocomplete="off" style="width:100%;padding:8px;font-size:13px;background:var(--panel-2);color:var(--ink-t,#fff);border:1px solid var(--line);border-radius:8px">`; }
 function syncAgo(t){ if(!t) return "まだ"; const s=Math.round((Date.now()-t)/1000); return s<60? "たった今": s<3600? Math.floor(s/60)+"分前": s<86400? Math.floor(s/3600)+"時間前": Math.floor(s/86400)+"日前"; }
 function syncTile(){ const c=syncCfg(), m=syncMeta();
   if(c&&c.gist) return `<div class="tile" id="syncTile"><div class="k">自動同期（PC⇔スマホ）</div>
     <p style="margin:4px 0 8px;font-size:13px">オン：アカデミーを開いたとき・戻ってきたとき・閉じるときに、自動で記録をそろえます。</p>
-    <p style="margin:0 0 10px;font-size:12px;color:${m.err?"var(--bad)":"var(--muted)"}">${m.err? "⚠ "+m.err : "最後に同期："+syncAgo(m.at)}</p>
+    <p style="margin:0 0 4px;font-size:12px;color:${m.err?"var(--bad)":"var(--muted)"}">${m.err? "⚠ "+m.err : "最後に同期："+syncAgo(m.at)}</p>
+    <p style="margin:0 0 10px;font-size:12px;color:var(--muted)">この端末の期限：${c.until? syncDate(c.until)+" まで（過ぎたらこの端末から合鍵を自動で消します）" : "なし（自分の端末）"}</p>
+    ${m.err&&/トークン/.test(m.err)? `<p style="margin:0 0 6px;font-size:12px">新しいトークンを作って貼り直してください（記録はそのままです）：<a href="${SYNC_TOKEN_URL}" target="_blank" rel="noopener" style="color:var(--lime)">トークンを作る</a></p>${syncTokInput()}<button class="cta" id="syOn" style="margin:8px 0">貼り直す</button><div id="syMsg" style="font-size:12px;margin-bottom:8px"></div>` : ""}
     <button class="back" id="syGo">今すぐ同期</button> <button class="back" id="syOff">この端末の同期をやめる</button></div>`;
   return `<div class="tile" id="syncTile"><div class="k">自動同期（PC⇔スマホ）</div>
     <p style="margin:4px 0 8px;font-size:13px">GitHubの合鍵（トークン）を1回貼るだけで、以後はPCとスマホの記録・コインが自動でそろいます。記録は自分だけが見られる非公開の場所に置かれます。</p>
     <ol style="margin:0 0 10px;padding-left:18px;font-size:12px;line-height:1.7;color:var(--muted)">
-      <li><a href="https://github.com/settings/tokens/new?scopes=gist&description=Academy%20sync" target="_blank" rel="noopener" style="color:var(--lime)">ここからトークンを作る</a>（「gist」にだけチェック、期限は「No expiration」でOK）→ 下の緑の「Generate token」</li>
+      <li>下でこの端末の使い方を選ぶ</li>
+      <li><a href="${SYNC_TOKEN_URL}" target="_blank" rel="noopener" style="color:var(--lime)">ここからトークンを作る</a>（「gist」にだけチェック。Expiration（期限）は <b id="syExpHint" style="color:var(--ink-t,#fff)">No expiration</b> を選ぶ）→ 下の緑の「Generate token」</li>
       <li>出てきた ghp_ で始まる文字をコピーして、下に貼る</li>
-      <li>もう1台（PC／スマホ）でも同じトークンを貼る（メモアプリ等に控えておくと楽）</li></ol>
-    <input id="syTok" placeholder="ghp_…" autocomplete="off" style="width:100%;padding:8px;font-size:13px;background:var(--panel-2);color:var(--ink-t,#fff);border:1px solid var(--line);border-radius:8px">
+      <li>もう1台でも貼る。自分の端末どうしなら同じトークンでOK（メモアプリ等に控えておくと楽）。職場や人のPCでは、短い期限で別のトークンを作るのが安心です</li></ol>
+    <select id="syDays" style="width:100%;padding:8px;margin-bottom:8px;font-size:13px;background:var(--panel-2);color:var(--ink-t,#fff);border:1px solid var(--line);border-radius:8px">
+      <option value="0">自分の端末（期限なし）</option><option value="7">職場・人のPC（7日）</option><option value="30">しばらく使うPC（30日）</option><option value="90">長めに使うPC（90日）</option></select>
+    ${syncTokInput()}
     <button class="cta" id="syOn" style="margin-top:8px">同期をはじめる</button><div id="syMsg" style="font-size:12px;margin-top:8px"></div></div>`; }
 function bindSync(){ const on=document.getElementById("syOn");
+  const sd=document.getElementById("syDays"); if(sd) sd.onchange=()=>{ document.getElementById("syExpHint").textContent=SYNC_EXP[sd.value]; };
   if(on) on.onclick=async()=>{ const el=document.getElementById("syMsg"); el.style.color="var(--muted)"; el.textContent="つないでいます…"; on.disabled=true;
-    try{ const found=await syncSetup(document.getElementById("syTok").value); el.style.color="var(--lime)";
+    try{ const old=syncCfg(); const days= sd? +sd.value : (old&&old.until? Math.max(1,Math.ceil((old.until-Date.now())/864e5)) : 0);
+      const found=await syncSetup(document.getElementById("syTok").value,days); el.style.color="var(--lime)";
       el.textContent= found? "もう1台の記録と合わせました。再読み込みします…" : "同期をはじめました。もう1台でも同じトークンを貼ってください"; setTimeout(()=>location.reload(),1500); }
     catch(e){ localStorage.removeItem(SYNC_CFG); el.style.color="var(--bad)"; el.textContent=e.message; on.disabled=false; } };
   const go=document.getElementById("syGo");
