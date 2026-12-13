@@ -2454,7 +2454,7 @@ function settings(){
 }
 
 /* ---------- 引き継ぎ（同じgithub.ioの全アプリの記録をまとめて移す） ---------- */
-const XFER_SKIP=["hub_home_url","sync_cfg","sync_meta"];
+const XFER_SKIP=["hub_home_url","sync_cfg","sync_meta","sync_meta_endo"];
 const XFER_NAMES={"mini.log":"ミニ置き場","endo_academy_v1":"内分泌アカデミー","shugyo_endo_v2":"修行巻物","shugyo_habit_v1":"修行巻物（習慣）","senmoni_scroll_v1":"小児科専門医","owarai-makimono-v1":"お笑い会話","prime_30s_v1":"PRIME","lab_wallet_v1":"コイン財布","endo_news_v1":"週刊ENDO通信"};
 function xferExport(){ const o={}; for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(!XFER_SKIP.includes(k)) o[k]=localStorage.getItem(k); }
   return "EAX1:"+btoa(unescape(encodeURIComponent(JSON.stringify(o)))); }
