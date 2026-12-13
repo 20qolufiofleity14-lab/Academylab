@@ -2415,7 +2415,8 @@ function calendar(){
 
 function settings(){
   app.innerHTML=`<section class="screen"><div><div class="eyebrow">SETTINGS</div><h1 class="title">設定</h1></div>
-    <div class="tile"><div class="k">記録の保存先</div><p style="margin:4px 0 0;font-size:13px">記録はこの端末の、このアイコン（またはブラウザ）の中だけに保存されます。iPhoneではホーム画面のアイコンごとに保存場所が分かれるので、アイコンはアカデミー1つにまとめて、ほかのアプリは「アプリ」タブから開いてください。</p></div>
+    <div class="tile"><div class="k">記録の保存先</div><p style="margin:4px 0 0;font-size:13px">記録はこの端末の、このアイコン（またはブラウザ）の中だけに保存されます。iPhoneではホーム画面のアイコンごとに保存場所が分かれるので、アイコンはアカデミー1つにまとめて、ほかのアプリは「アプリ」タブから開いてください。下の「自動同期」をオンにすると、PCとスマホの記録がそろいます。</p></div>
+    ${syncTile()}
     <div class="tile"><div class="k">引き継ぎコード</div><p style="margin:4px 0 10px;font-size:13px">この画面で使っている全アプリの記録を、コードにして書き出します。別のアイコンやブラウザで開いたアカデミーに貼り付けると、記録が移ります。</p>
       <button class="back" id="exb">書き出してコピー</button>
       <textarea id="exo" readonly style="display:none;width:100%;height:70px;margin-top:10px;font-size:11px;background:var(--panel-2);color:var(--ink-t,#fff);border:1px solid var(--line)"></textarea>
@@ -2429,6 +2430,7 @@ function settings(){
       <input type="file" id="imfi" accept=".txt,text/plain" style="display:none"></div>
     <div class="tile"><div class="k">記録をリセット</div><p style="margin:4px 0 10px;font-size:13px">XP・読了・学習時間をすべて消します。元に戻せません。</p>
       <button class="danger" id="rs">リセットする</button><div id="rsc"></div></div></section>`;
+  bindSync();
   document.getElementById("exb").onclick=()=>{ const code=xferExport(); const o=document.getElementById("exo"); o.style.display="block"; o.value=code; o.select();
     (navigator.clipboard? navigator.clipboard.writeText(code):Promise.reject()).then(()=>toast("コピーしました"),()=>toast("表示されたコードを長押しでコピー")); };
   const runImport=(code)=>{ const r=xferImport(code); const el=document.getElementById("imr");
@@ -2452,7 +2454,7 @@ function settings(){
 }
 
 /* ---------- 引き継ぎ（同じgithub.ioの全アプリの記録をまとめて移す） ---------- */
-const XFER_SKIP=["hub_home_url"];
+const XFER_SKIP=["hub_home_url","sync_cfg","sync_meta"];
 const XFER_NAMES={"mini.log":"ミニ置き場","endo_academy_v1":"内分泌アカデミー","shugyo_endo_v2":"修行巻物","shugyo_habit_v1":"修行巻物（習慣）","senmoni_scroll_v1":"小児科専門医","owarai-makimono-v1":"お笑い会話","prime_30s_v1":"PRIME","lab_wallet_v1":"コイン財布","endo_news_v1":"週刊ENDO通信"};
 function xferExport(){ const o={}; for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(!XFER_SKIP.includes(k)) o[k]=localStorage.getItem(k); }
   return "EAX1:"+btoa(unescape(encodeURIComponent(JSON.stringify(o)))); }
@@ -2500,11 +2502,96 @@ function bkCard(){ const now=Date.now(); if(S.bkSnooze&&now<S.bkSnooze) return "
 function bindBk(){ const g=document.getElementById("bkGo"); if(g) g.onclick=xferSaveFile;
   const l=document.getElementById("bkLater"); if(l) l.onclick=()=>{ S.bkSnooze=Date.now()+7*864e5; save(); const y=window.scrollY; home(); window.scrollTo(0,y); }; }
 
+/* ---------- 自動同期（PC⇔スマホ）：自分のGitHubの非公開Gistに全アプリの記録を置いて、開くたびに取り込み・変わったら送る ---------- */
+const SYNC_CFG="sync_cfg", SYNC_META="sync_meta", SYNC_FILE="academy-sync.json";
+function syncCfg(){ try{ return JSON.parse(localStorage.getItem(SYNC_CFG)||"null"); }catch(e){ return null; } }
+function syncMeta(){ try{ return JSON.parse(localStorage.getItem(SYNC_META)||"{}"); }catch(e){ return {}; } }
+function syncSetMeta(m){ localStorage.setItem(SYNC_META,JSON.stringify(m)); }
+function syncSnap(){ const o={}; for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(!XFER_SKIP.includes(k)) o[k]=localStorage.getItem(k); } return o; }
+function syncHash(o){ const s=JSON.stringify(Object.keys(o).sort().map(k=>[k,o[k]])); let h=5381; for(let i=0;i<s.length;i++) h=((h<<5)+h+s.charCodeAt(i))|0; return String(h>>>0)+":"+s.length; }
+async function syncApi(path,opt={}){ const c=syncCfg();
+  const r=await fetch("https://api.github.com"+path,{...opt,cache:"no-store",headers:{"Authorization":"Bearer "+c.token,"Accept":"application/vnd.github+json",...(opt.body?{"Content-Type":"application/json"}:{})}});
+  if(r.status===401) throw new Error("トークンが無効です（期限切れ・打ち間違い）");
+  if(r.status===404) throw new Error("同期の保管場所が見つかりません");
+  if(!r.ok) throw new Error("GitHubとの通信に失敗しました（"+r.status+"）");
+  return r.json(); }
+async function syncPull(){ const c=syncCfg(); const g=await syncApi("/gists/"+c.gist); const f=g.files&&g.files[SYNC_FILE]; if(!f) return null;
+  let txt=f.content; if(f.truncated){ txt=await (await fetch(f.raw_url,{cache:"no-store"})).text(); }
+  try{ return JSON.parse(txt); }catch(e){ return null; } }
+async function syncPush(data,rev){ const c=syncCfg();
+  await syncApi("/gists/"+c.gist,{method:"PATCH",body:JSON.stringify({files:{[SYNC_FILE]:{content:JSON.stringify({rev,at:Date.now(),dev:c.dev||"",data})}}})}); }
+let syncBusy=false;
+/* 変化の判定用：財布の「最終更新時刻・残高の控え」は開くだけで変わるので除いて比べる */
+function syncKeyHash(k,v){ if(v==null) return ""; if(k===WKEY){ try{ const o=JSON.parse(v); delete o.updated; delete o.bal; delete o.seenBal; v=JSON.stringify(o); }catch(e){} } return syncHash({v}); }
+/* 戻り値: "pulled"（ほかの端末の記録を取り込んだ）/"pushed"/"same"/"error"/null(未設定)
+   キーごとに「前回そろえた時点」と比べ、片方だけ変わっていればそちらを採用（コインを使った・消したも反映）、両方変わっていれば足し合わせる */
+async function syncNow(){ const c=syncCfg(); if(!c||!c.token||!c.gist||syncBusy) return null; syncBusy=true;
+  try{ const meta=syncMeta(); const base=meta.keys||{}; const local=syncSnap();
+    const cloud=await syncPull(); const cdata=(cloud&&cloud.data)||{}; const cloudChanged=!!(cloud&&cloud.rev&&cloud.rev!==meta.rev);
+    let pulled=false, needPush=!cloud||!cloud.rev;
+    const keys=new Set([...Object.keys(local),...(cloudChanged?Object.keys(cdata):[])]);
+    for(const k of keys){ if(XFER_SKIP.includes(k)) continue;
+      const lv=local[k], cv=cloudChanged? cdata[k] : undefined;
+      const lc= lv!==undefined && syncKeyHash(k,lv)!==base[k];
+      const cc= cv!==undefined && syncKeyHash(k,cv)!==base[k];
+      if(cc&&!lc){ if(lv!==cv){ localStorage.setItem(k,cv); pulled=true; } }
+      else if(cc&&lc){ if(syncKeyHash(k,lv)!==syncKeyHash(k,cv)){ let v; try{ v=JSON.stringify(meta.preferCloud? xferMerge(JSON.parse(lv),JSON.parse(cv)) : xferMerge(JSON.parse(cv),JSON.parse(lv))); }catch(e){ v=lv; }
+          if(v!==lv){ localStorage.setItem(k,v); pulled=true; } needPush=true; } }
+      else if(lc) needPush=true; }
+    const after=syncSnap(); const keysNow={}; for(const k in after) keysNow[k]=syncKeyHash(k,after[k]);
+    let rev= cloudChanged? cloud.rev : (meta.rev||"");
+    if(needPush){ rev=Date.now().toString(36)+Math.random().toString(36).slice(2,6); await syncPush(after,rev); }
+    syncSetMeta({rev,keys:keysNow,at:Date.now()});
+    return pulled? "pulled" : needPush? "pushed" : "same";
+  } catch(e){ const m=syncMeta(); m.err=e.message||String(e); syncSetMeta(m); return "error"; }
+  finally{ syncBusy=false; } }
+/* 初回の設定：トークンを入れると、既存の保管場所を探し、なければ非公開Gistを作る */
+async function syncSetup(token){ token=String(token||"").trim(); if(!token) throw new Error("トークンを貼り付けてください");
+  const ua=/iPhone|iPad|Android/i.test(navigator.userAgent)? "スマホ/タブレット":"PC";
+  localStorage.setItem(SYNC_CFG,JSON.stringify({token,dev:ua}));
+  let gid=null;
+  for(let p=1;p<=5&&!gid;p++){ const list=await syncApi("/gists?per_page=100&page="+p); if(!list.length) break;
+    const hit=list.find(g=>g.files&&g.files[SYNC_FILE]); if(hit) gid=hit.id; }
+  let found=!!gid;
+  if(!gid){ const g=await syncApi("/gists",{method:"POST",body:JSON.stringify({description:"内分泌アカデミーの同期データ（消さないでください）",public:false,files:{[SYNC_FILE]:{content:"{}"}}})}); gid=g.id; }
+  localStorage.setItem(SYNC_CFG,JSON.stringify({token,gist:gid,dev:ua}));
+  /* つなぐ前の手元の記録も消さないよう、初回は必ず足し合わせ扱いにする。先につないだ端末（メイン）があれば、食い違う設定値はそちらを優先 */
+  syncSetMeta({rev:"",keys:{},preferCloud:found});
+  const r=await syncNow(); if(r==="error") throw new Error(syncMeta().err);
+  return found; }
+function syncAgo(t){ if(!t) return "まだ"; const s=Math.round((Date.now()-t)/1000); return s<60? "たった今": s<3600? Math.floor(s/60)+"分前": s<86400? Math.floor(s/3600)+"時間前": Math.floor(s/86400)+"日前"; }
+function syncTile(){ const c=syncCfg(), m=syncMeta();
+  if(c&&c.gist) return `<div class="tile" id="syncTile"><div class="k">自動同期（PC⇔スマホ）</div>
+    <p style="margin:4px 0 8px;font-size:13px">オン：アカデミーを開いたとき・戻ってきたとき・閉じるときに、自動で記録をそろえます。</p>
+    <p style="margin:0 0 10px;font-size:12px;color:${m.err?"var(--bad)":"var(--muted)"}">${m.err? "⚠ "+m.err : "最後に同期："+syncAgo(m.at)}</p>
+    <button class="back" id="syGo">今すぐ同期</button> <button class="back" id="syOff">この端末の同期をやめる</button></div>`;
+  return `<div class="tile" id="syncTile"><div class="k">自動同期（PC⇔スマホ）</div>
+    <p style="margin:4px 0 8px;font-size:13px">GitHubの合鍵（トークン）を1回貼るだけで、以後はPCとスマホの記録・コインが自動でそろいます。記録は自分だけが見られる非公開の場所に置かれます。</p>
+    <ol style="margin:0 0 10px;padding-left:18px;font-size:12px;line-height:1.7;color:var(--muted)">
+      <li><a href="https://github.com/settings/tokens/new?scopes=gist&description=Academy%20sync" target="_blank" rel="noopener" style="color:var(--lime)">ここからトークンを作る</a>（「gist」にだけチェック、期限は「No expiration」でOK）→ 下の緑の「Generate token」</li>
+      <li>出てきた ghp_ で始まる文字をコピーして、下に貼る</li>
+      <li>もう1台（PC／スマホ）でも同じトークンを貼る（メモアプリ等に控えておくと楽）</li></ol>
+    <input id="syTok" placeholder="ghp_…" autocomplete="off" style="width:100%;padding:8px;font-size:13px;background:var(--panel-2);color:var(--ink-t,#fff);border:1px solid var(--line);border-radius:8px">
+    <button class="cta" id="syOn" style="margin-top:8px">同期をはじめる</button><div id="syMsg" style="font-size:12px;margin-top:8px"></div></div>`; }
+function bindSync(){ const on=document.getElementById("syOn");
+  if(on) on.onclick=async()=>{ const el=document.getElementById("syMsg"); el.style.color="var(--muted)"; el.textContent="つないでいます…"; on.disabled=true;
+    try{ const found=await syncSetup(document.getElementById("syTok").value); el.style.color="var(--lime)";
+      el.textContent= found? "もう1台の記録と合わせました。再読み込みします…" : "同期をはじめました。もう1台でも同じトークンを貼ってください"; setTimeout(()=>location.reload(),1500); }
+    catch(e){ localStorage.removeItem(SYNC_CFG); el.style.color="var(--bad)"; el.textContent=e.message; on.disabled=false; } };
+  const go=document.getElementById("syGo");
+  if(go) go.onclick=async()=>{ go.disabled=true; const r=await syncNow(); if(r==="pulled"){ toast("ほかの端末の記録を取り込みました"); setTimeout(()=>location.reload(),900); } else { toast(r==="error"? "同期できませんでした":"そろっています"); settings(); } };
+  const off=document.getElementById("syOff");
+  if(off) off.onclick=()=>{ localStorage.removeItem(SYNC_CFG); localStorage.removeItem(SYNC_META); toast("この端末の同期をやめました（記録はそのまま）"); settings(); }; }
+/* 自動で走らせる：開いたとき・戻ってきたとき・隠れたとき、それと開いている間は1分おき */
+async function syncAuto(){ const r=await syncNow(); if(r==="pulled"){ toast("ほかの端末の記録を取り込みました"); setTimeout(()=>location.reload(),900); }
+  else if(document.getElementById("syncTile")) settings(); }
+
 function toast(m){ const t=document.createElement("div"); t.className="toast"; t.textContent=m; document.body.appendChild(t); setTimeout(()=>t.remove(),1800); }
 
 { const t=todayStr(); S.opened=S.opened||[]; if(!S.opened.includes(t)){ S.opened.push(t); save(); } }
 syncHub(); wsave();
-document.addEventListener("visibilitychange",()=>{ if(!document.hidden){ syncHub(); if(tab==="hub") hubScreen(); else if(tab==="home") home(); } });
+syncAuto(); setInterval(()=>{ if(!document.hidden) syncNow(); },60000);
+document.addEventListener("visibilitychange",()=>{ if(document.hidden){ syncNow(); return; } syncAuto(); if(!document.hidden){ syncHub(); if(tab==="hub") hubScreen(); else if(tab==="home") home(); } });
 setTab("home");
 </script>
 
