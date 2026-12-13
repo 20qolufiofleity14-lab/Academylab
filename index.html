@@ -864,6 +864,12 @@ function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} 
 try{ if(/^https?:/.test(location.href)) localStorage.setItem("hub_home_url", location.href.split("#")[0].split("?")[0]); }catch(e){}
 if(!S.start){ const d=new Date(); S.start=d.getFullYear()+"年"+(d.getMonth()+1)+"月"+d.getDate()+"日"; save(); }
 if(!Array.isArray(S.hub)){ S.hub = JSON.parse(JSON.stringify(HUB_DEFAULT)); save(); }
+/* 同期で同じアプリが2つに増えた場合は1つにまとめる（やった日は合体） */
+function hubDedupe(h){ if(!Array.isArray(h)) return h; const out=[], by={};
+  h.forEach(a=>{ if(!a||!a.id){ out.push(a); return; } const b=by[a.id]; if(!b){ by[a.id]=a; out.push(a); return; }
+    Object.keys(a).forEach(k=>{ if(Array.isArray(a[k])&&Array.isArray(b[k])) b[k]=[...new Set([...b[k],...a[k]])]; else if(!(k in b)) b[k]=a[k]; }); });
+  return out; }
+if(S.hub.length!==new Set(S.hub.map(a=>a&&a.id)).size){ S.hub=hubDedupe(S.hub); save(); }
 HUB_DEFAULT.forEach(d=>{ const a=S.hub.find(x=>x.id===d.id); if(a && !a.url && d.url) a.url=d.url; });
 /* あとから増えたアプリを、すでに使っている人のマイアプリにも追加する */
 if(!S.hubAdded) S.hubAdded={};
@@ -2539,6 +2545,7 @@ async function syncNow(){ const c=syncCfg(); if(!c||!c.token||!c.gist||syncBusy)
       const cc= cv!==undefined && syncKeyHash(k,cv)!==base[k];
       if(cc&&!lc){ if(lv!==cv){ localStorage.setItem(k,cv); pulled=true; } }
       else if(cc&&lc){ if(syncKeyHash(k,lv)!==syncKeyHash(k,cv)){ let v; try{ v=JSON.stringify(meta.preferCloud? xferMerge(JSON.parse(lv),JSON.parse(cv)) : xferMerge(JSON.parse(cv),JSON.parse(lv))); }catch(e){ v=lv; }
+          if(k===KEY){ try{ const o=JSON.parse(v); o.hub=hubDedupe(o.hub); v=JSON.stringify(o); }catch(e){} }
           if(v!==lv){ localStorage.setItem(k,v); pulled=true; } needPush=true; } }
       else if(lc) needPush=true; }
     const after=syncSnap(); const keysNow={}; for(const k in after) keysNow[k]=syncKeyHash(k,after[k]);
