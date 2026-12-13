@@ -671,6 +671,19 @@ body.k5-lock{overflow:hidden}
 .eg-it.pick.on i{background:#c99a1e;border-color:#c99a1e}
 .eg-it.base{border-style:dashed}
 .eg-foot{margin-top:12px;text-align:center;font-size:12px;color:#5a3a1c}
+
+/* ---- PC向け（横幅1000px以上）：ホームは左右2列、ほかの画面は読みやすい幅で中央に ---- */
+.hcol{display:flex;flex-direction:column;gap:14px;min-width:0}
+@media (min-width:1000px){
+  .wrap{max-width:1180px;padding-inline:28px}
+  .top{margin-inline:-28px;padding-inline:28px}
+  nav .in{max-width:760px}
+  .screen,.reader{max-width:760px;margin-inline:auto;width:100%}
+  .screen.home2{max-width:none;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:22px;align-items:start}
+  .rest-float{width:min(720px,calc(100% - 32px))}
+  .dl-fab{left:max(14px,calc(50vw - 560px))}
+}
+
 </style>
 
 <div class="wrap">
@@ -864,6 +877,12 @@ function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} 
 try{ if(/^https?:/.test(location.href)) localStorage.setItem("hub_home_url", location.href.split("#")[0].split("?")[0]); }catch(e){}
 if(!S.start){ const d=new Date(); S.start=d.getFullYear()+"年"+(d.getMonth()+1)+"月"+d.getDate()+"日"; save(); }
 if(!Array.isArray(S.hub)){ S.hub = JSON.parse(JSON.stringify(HUB_DEFAULT)); save(); }
+/* 同期で同じアプリが2つに増えた場合は1つにまとめる（やった日は合体） */
+function hubDedupe(h){ if(!Array.isArray(h)) return h; const out=[], by={};
+  h.forEach(a=>{ if(!a||!a.id){ out.push(a); return; } const b=by[a.id]; if(!b){ by[a.id]=a; out.push(a); return; }
+    Object.keys(a).forEach(k=>{ if(Array.isArray(a[k])&&Array.isArray(b[k])) b[k]=[...new Set([...b[k],...a[k]])]; else if(!(k in b)) b[k]=a[k]; }); });
+  return out; }
+if(S.hub.length!==new Set(S.hub.map(a=>a&&a.id)).size){ S.hub=hubDedupe(S.hub); save(); }
 HUB_DEFAULT.forEach(d=>{ const a=S.hub.find(x=>x.id===d.id); if(a && !a.url && d.url) a.url=d.url; });
 /* あとから増えたアプリを、すでに使っている人のマイアプリにも追加する */
 if(!S.hubAdded) S.hubAdded={};
@@ -1604,7 +1623,7 @@ function home(){
   const r = rank(), nr = nextRank();
   const acc = S.quiz.n? Math.round(S.quiz.c/S.quiz.n*100) : 0;
   const prog = nr? Math.round((S.xp-r.xp)/(nr.xp-r.xp)*100):100;
-  app.innerHTML = `<section class="screen">
+  app.innerHTML = `<section class="screen home2"><div class="hcol hl">
     <div class="today">
       <svg class="axis" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="20" r="9" fill="none" stroke="#ff4fa3" stroke-width="2"/><circle cx="50" cy="50" r="9" fill="none" stroke="#ff7d6b" stroke-width="2"/><circle cx="50" cy="80" r="9" fill="none" stroke="#ffb547" stroke-width="2"/><path d="M50 29v12M50 59v12" stroke="#a69bbd" stroke-width="2"/><path d="M60 80c22 0 22-60 0-60" fill="none" stroke="#ff7a7a" stroke-width="1.5" stroke-dasharray="3 3"/></svg>
       <div class="eyebrow">今日のレッスン</div>
@@ -1621,6 +1640,7 @@ function home(){
     ${walletCard()}
     ${k5Tiles()}
     <div class="hprog"><span>学習完了</span><b>${done}<small>/${tp}</small></b><div class="bar"><i style="width:${done/tp*100}%"></i></div></div>
+    </div><div class="hcol hr">
     ${primeCard()}
     ${eigoCard()}
     <div class="home-cal">
@@ -1629,7 +1649,7 @@ function home(){
       <div class="mini-leg">${S.hub.map(a=>`<span><i style="background:${a.color}"></i>${a.name} ${appStreak(a)}日</span>`).join("")}</div>
       ${restBar()}
     </div>
-  </section>`;
+  </div></section>`;
   const g=document.getElementById("go"); if(g) g.onclick=()=>openLesson(nx.c, nx.l);
   app.querySelectorAll(".alt-c").forEach(b=>b.onclick=()=>{ const c=ALL_CH.find(x=>x.lessons.some(l=>l.id===b.dataset.l)); openLesson(c, c.lessons.find(l=>l.id===b.dataset.l)); });
   const hc=document.getElementById("hcal"); if(hc) hc.onclick=()=>{ calOff=0; calendar(); window.scrollTo(0,0); };
@@ -2539,6 +2559,7 @@ async function syncNow(){ const c=syncCfg(); if(!c||!c.token||!c.gist||syncBusy)
       const cc= cv!==undefined && syncKeyHash(k,cv)!==base[k];
       if(cc&&!lc){ if(lv!==cv){ localStorage.setItem(k,cv); pulled=true; } }
       else if(cc&&lc){ if(syncKeyHash(k,lv)!==syncKeyHash(k,cv)){ let v; try{ v=JSON.stringify(meta.preferCloud? xferMerge(JSON.parse(lv),JSON.parse(cv)) : xferMerge(JSON.parse(cv),JSON.parse(lv))); }catch(e){ v=lv; }
+          if(k===KEY){ try{ const o=JSON.parse(v); o.hub=hubDedupe(o.hub); v=JSON.stringify(o); }catch(e){} }
           if(v!==lv){ localStorage.setItem(k,v); pulled=true; } needPush=true; } }
       else if(lc) needPush=true; }
     const after=syncSnap(); const keysNow={}; for(const k in after) keysNow[k]=syncKeyHash(k,after[k]);
