@@ -684,6 +684,17 @@ body.k5-lock{overflow:hidden}
   #app[data-tab=quiz] .gshelf{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
   #app[data-tab=quiz] .q,#app[data-tab=quiz] .finish{max-width:760px}
 }
+.rd-grid{display:block}.rd-main{display:flex;flex-direction:column;gap:16px}.rd-side{display:none}
+.rd-toc{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:2px;border-left:1px solid var(--line)}
+.rd-toc button{all:unset;cursor:pointer;display:block;padding:6px 12px;font-size:13px;line-height:1.5;color:var(--muted);border-left:2px solid transparent;margin-left:-1px}
+.rd-toc button:hover{color:var(--ink-t,#fff)}.rd-toc button.on{color:var(--lime);border-left-color:var(--lime)}.rd-toc .rd-q{color:var(--cyan)}
+@media (min-width:1000px){
+  #app .reader{max-width:1120px}
+  .rd-grid{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:44px;align-items:start}
+  .rd-main{max-width:800px}
+  #app .rd-main .prose{max-width:none;font-size:16.5px;line-height:1.95}
+  .rd-side{display:block;position:sticky;top:110px;max-height:calc(100vh - 220px);overflow:auto}
+}
 /* ---- PC向け（横幅1000px以上）：ホームは左右2列、ほかの画面は読みやすい幅で中央に ---- */
 .hcol{display:flex;flex-direction:column;gap:14px;min-width:0}
 @media (min-width:1000px){
@@ -1766,14 +1777,25 @@ function openLesson(c,l){
   app.innerHTML = `<section class="reader">
     <button class="back" id="bk">← ${c.t}</button>
     <div><div class="eyebrow">${COURSES.find(x=>x.chapters.includes(c)).short} ${c.n} ${c.t} · ${["","初級","中級","上級"][l.lv]} · 約${l.min}分</div><h1 class="title">${l.t}</h1></div>
+    <div class="rd-grid"><div class="rd-main">
     ${l.body}
-    <div class="eyebrow" style="margin-top:8px">確認クイズ</div>
+    <div class="eyebrow" id="qzH" style="margin-top:8px">確認クイズ</div>
     <div id="qz"></div>
+    </div><aside class="rd-side" id="rdSide"></aside></div>
   </section>`;
-  window.scrollTo(0,0);
+  window.scrollTo(0,0); rdToc();
   document.getElementById("bk").onclick=()=>setTab("learn");
   runQuiz(c,l);
 }
+
+/* PCでは本文の右に目次（見出しへジャンプ・今読んでいる所が光る） */
+function rdToc(){ const side=document.getElementById("rdSide"); if(!side) return;
+  const hs=[...app.querySelectorAll(".rd-main .prose h3")]; hs.forEach((h,i)=>h.id="rdh"+i);
+  side.innerHTML=`<div class="eyebrow">目次</div><ol class="rd-toc">${hs.map((h,i)=>`<li><button data-h="rdh${i}">${h.textContent}</button></li>`).join("")}<li><button data-h="qzH" class="rd-q">確認クイズ</button></li></ol>`;
+  side.querySelectorAll("[data-h]").forEach(b=>b.onclick=()=>{ const t=document.getElementById(b.dataset.h); if(t) window.scrollTo({top:t.getBoundingClientRect().top+window.scrollY-110,behavior:"smooth"}); });
+  if(!("IntersectionObserver" in window)) return;
+  const io=new IntersectionObserver(es=>{ es.forEach(e=>{ if(e.isIntersecting){ side.querySelectorAll("[data-h]").forEach(b=>b.classList.toggle("on",b.dataset.h===e.target.id)); } }); },{rootMargin:"-110px 0px -65% 0px"});
+  [...hs,document.getElementById("qzH")].forEach(h=>h&&io.observe(h)); }
 
 function runQuiz(c,l){
   const box=document.getElementById("qz"); let i=0, correct=0;
