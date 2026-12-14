@@ -672,6 +672,18 @@ body.k5-lock{overflow:hidden}
 .eg-it.base{border-style:dashed}
 .eg-foot{margin-top:12px;text-align:center;font-size:12px;color:#5a3a1c}
 
+.chaps,.ms-list{display:flex;flex-direction:column;gap:14px}
+.rd-top{display:flex;flex-direction:column;gap:14px}
+@media (min-width:1000px){
+  #app[data-tab=learn] .screen,#app[data-tab=road] .screen,#app[data-tab=hub] .screen{max-width:none}
+  #app[data-tab=quiz] .screen{max-width:960px}
+  .chaps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+  .rd-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
+  .ms-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  #app[data-tab=hub] .hub{grid-template-columns:repeat(4,minmax(0,1fr));gap:26px 14px;max-width:900px;margin-inline:auto;width:100%}
+  #app[data-tab=quiz] .gshelf{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
+  #app[data-tab=quiz] .q,#app[data-tab=quiz] .finish{max-width:760px}
+}
 /* ---- PC向け（横幅1000px以上）：ホームは左右2列、ほかの画面は読みやすい幅で中央に ---- */
 .hcol{display:flex;flex-direction:column;gap:14px;min-width:0}
 @media (min-width:1000px){
@@ -1602,7 +1614,7 @@ function lampGo(id){
   window.addEventListener("resize",()=>{ if(open){ center(); place(); } });
 })();
 function setTab(t){
-  tab=t; document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));
+  tab=t; app.dataset.tab=t; document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));
   ({home,learn,quiz,road,hub:hubScreen})[t](); hdr(); window.scrollTo(0,0);
 }
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
@@ -1726,7 +1738,7 @@ function learn(){
       <div class="tile"><div class="k">進捗</div><div class="v">${courseDone()}<small>/${totalPlanned()}</small></div><div class="bar"><i style="width:${courseDone()/totalPlanned()*100}%"></i></div></div>
       <button class="tile gloss" id="toTerms"><div class="k">用語集 ›</div><div class="v">${TERMS.length}<small> 語</small></div></button>
     </div>
-    ${CHAPTERS.map(c=>{
+    <div class="chaps">${CHAPTERS.map(c=>{
       const n=c.lessons.length; const d=c.lessons.filter(l=>S.done[l.id]).length;
       const pct = n? Math.round(d/n*100):0; const soon=!n;
       return `<div class="chap ${soon?"soon":""}">
@@ -1742,7 +1754,7 @@ function learn(){
             <span class="dot ${cls}">${dn?"✓":(op?i+1:(l.soon?"…":"🔒"))}</span>
             <span><b>${l.t}</b><span class="tags"><span class="tag t${l.lv}">${["","初級","中級","上級"][l.lv]}</span>+${lvXp(l.lv)} XP${l.soon?" · 準備中":""}</span></span>
           </button>`}).join("")}</div>`:""}
-      </div>`}).join("")}
+      </div>`}).join("")}</div>
   </section>`;
   document.getElementById("toTerms").onclick=()=>{ terms(); window.scrollTo(0,0); };
   app.querySelectorAll(".chap-h").forEach(b=>b.onclick=()=>{ openChap = openChap===b.dataset.c? "": b.dataset.c; learn(); });
@@ -2324,7 +2336,7 @@ function road(){
   const r=rank(), nr=nextRank(), max=RANKS[RANKS.length-1].xp;
   const nxL=nextLesson(), eta=(nr&&nxL)? Math.ceil((nr.xp-S.xp)/lvXp(nxL.l.lv)) : 0;
   const pos=x=>Math.min(100, x/max*100);
-  app.innerHTML = `<section class="screen">
+  app.innerHTML = `<section class="screen sc-road"><div class="rd-top"><div class="hcol">
     <div class="ach">
       <div class="ach-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8M10 17h4"/></svg>達成状況</div>
       <div class="ach-lv">Lv.${r.lv} <span>${r.name}</span></div>
@@ -2332,17 +2344,17 @@ function road(){
       <div class="track"><i style="width:${pos(S.xp)}%"></i>${RANKS.map(x=>`<em class="${S.xp>=x.xp?"got":""}" style="left:${pos(x.xp)}%"></em>`).join("")}</div>
       <div class="track-l">${RANKS.map(x=>`<span style="left:${pos(x.xp)}%">L${x.lv}</span>`).join("")}</div>
     </div>
-    ${ringBlock()}
-    ${walkBlock()}
+    ${walkBlock()}</div><div class="hcol">
+    ${ringBlock()}</div></div>
     <h2 class="ms-h">学習マイルストーン</h2>
-    ${RANKS.slice(1).map(x=>{ const got=S.xp>=x.xp, next=nr&&nr.lv===x.lv;
+    <div class="ms-list">${RANKS.slice(1).map(x=>{ const got=S.xp>=x.xp, next=nr&&nr.lv===x.lv;
       return `<div class="ms ${next?"next":""} ${got?"got":""}">
         <div class="ms-top"><span class="ms-n">${x.lv}</span><div class="ms-t"><b>Lv.${x.lv} ${x.name}</b><span>${x.xp.toLocaleString()} XP · ${x.s}</span></div>
           <span class="ms-pill">${got?"達成":"あと "+(x.xp-S.xp).toLocaleString()+" XP"}</span></div>
         <div class="ms-rw">
           <div class="rw"><div class="rw-k">🏷 ${x.r1[0]}</div><div class="rw-v hot">${x.r1[1]}</div><div class="rw-s">Lv.${x.lv}で獲得</div></div>
           <div class="rw rw-fr"><span class="frp fr-${x.fr}"><i style="${S.av?`background:#000 url(${S.av}) center/cover`:""}">${S.av?"":(S.name||"Md").slice(0,2)}</i></span><div><div class="rw-k">◆ ${x.r2[0]}</div><div class="rw-v cy">${x.r2[1]}</div><div class="rw-s">Lv.${x.lv}で解放</div></div></div>
-        </div></div>`}).join("")}
+        </div></div>`}).join("")}</div>
     <h2 class="ms-h">バッジ <span class="bdg-cnt">${badgeCount()} / ${BADGES.length}</span></h2>
     <div class="bdg-grid">${BADGES.map(b=>{ const g=S.badges&&S.badges[b.id]; return `<div class="bdg ${g?"got":""} t-${b.t}"><div class="bdg-i">${b.i}</div><b>${b.n}</b><span>${g? g+" 獲得" : b.d}</span></div>`}).join("")}</div>
     <div class="guide"><h2 class="ms-h">ステップガイド</h2>
