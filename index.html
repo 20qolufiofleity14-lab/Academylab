@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow,noarchive"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>404 Not Found</title>
+<style id="nfcss">
+html,body{margin:0;background:#fff}
+.nf{position:fixed;inset:0;background:#fff;display:grid;place-items:center;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;z-index:100;overflow:hidden}
+.nf-c{text-align:center;padding:24px;width:min(420px,90vw)}
+.nf-h{margin:0;font-size:min(28vw,140px);font-weight:300;letter-spacing:.04em;color:#c8c8c8;line-height:1;font-family:inherit;-webkit-user-select:none;user-select:none}
+.nf-h span{display:inline-block}#nf0{cursor:default;-webkit-tap-highlight-color:transparent;outline:none}
+.nf-p{margin:14px 0 0;font-size:14px;color:#888}
+.nf-in{margin-top:26px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.nf-in[hidden]{display:none}
+.nf-in input{width:100%;box-sizing:border-box;border:0;border-bottom:1px solid #ddd;background:transparent;color:#333;font-size:15px;padding:8px 2px;text-align:center;outline:none;letter-spacing:.06em}
+.nf-in input:focus{border-bottom-color:#999}
+.nf-d{display:flex;gap:6px}.nf-d[hidden]{display:none}.nf-d button{all:unset;cursor:pointer;font-size:11px;color:#bbb;padding:3px 8px;border-radius:999px}.nf-d button.on{color:#666;background:#f2f2f2}
+.nf-m{min-height:14px;font-size:11px;color:#bbb;letter-spacing:.1em}
+.nf-in.shake{animation:nfshake .35s}@keyframes nfshake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.nf.warp{animation:nfbg .9s ease-in forwards}.nf.warp .nf-h{animation:nfzoom .9s cubic-bezier(.6,0,.9,.4) forwards}.nf.warp .nf-p,.nf.warp .nf-in{animation:nffade .25s forwards}
+.nf.warp::before{content:"";position:absolute;inset:-50%;background:repeating-conic-gradient(from 0deg,rgba(62,232,255,0) 0deg 6deg,rgba(62,232,255,.55) 6deg 7deg,rgba(255,79,163,0) 7deg 13deg,rgba(212,255,58,.5) 13deg 14deg);
+  -webkit-mask:radial-gradient(circle,transparent 8%,#000 40%);mask:radial-gradient(circle,transparent 8%,#000 40%);opacity:0;animation:nfrays .9s ease-in forwards}
+@keyframes nfbg{0%{background:#fff}45%{background:#fff}100%{background:var(--nfend,#0f0b1a)}}
+@keyframes nfzoom{0%{transform:scale(1);color:#c8c8c8}40%{color:#ff4fa3}100%{transform:scale(14);color:#3ee8ff;opacity:0}}
+@keyframes nffade{to{opacity:0}}
+@keyframes nfrays{0%{opacity:0;transform:scale(.6) rotate(0)}50%{opacity:1}100%{opacity:0;transform:scale(2.4) rotate(25deg)}}
+@media (prefers-reduced-motion:reduce){.nf.warp,.nf.warp .nf-h,.nf.warp::before{animation-duration:.01s}}
+</style></head><body>
+<div id="nfRoot"></div>
+<script>
+/* 中身（画面・プログラム・データ）はすべて content.enc に暗号化してある。鍵を持つブラウザだけが開ける。
+   鍵は持ち主の非公開Gistに置き、同期のトークンで取ってくる。鍵のないブラウザには404だけを見せる */
+(function(){
+  const KEYK="content_key", CFG="sync_cfg", SFILE=atob("YWNhZGVteS1zeW5jLmpzb24="), KFILE=atob("YWNhZGVteS1rZXkuanNvbg=="), VER="aa4cd4d064";
+  const root=document.getElementById("nfRoot");
+  const rd=k=>{ try{ return JSON.parse(localStorage.getItem(k)||"null"); }catch(e){ return null; } };
+  let cfg=rd(CFG);
+  /* 期限つきのブラウザは、期限が来たら合鍵も鍵も消す */
+  if(cfg&&cfg.until&&Date.now()>cfg.until){ [CFG,"sync_meta",KEYK].forEach(k=>localStorage.removeItem(k)); cfg=null; }
+  /* 見た目の設定（端末ごと）に合わせた最初の背景色 */
+  const BG=(/^#[0-9a-f]{6}$/i.test(localStorage.getItem("ui_bg")||"")?localStorage.getItem("ui_bg"):"#0f0b1a");
+  document.documentElement.style.setProperty("--nfend",BG);
+  if(localStorage.getItem(KEYK)) document.documentElement.style.background=document.body.style.background=BG;
+  /* 貼り付けで付いた空白・引用符・バッククォート等は取り除く */
+  const b64=s=>Uint8Array.from(atob(String(s).replace(/[^A-Za-z0-9\-_+\/]/g,"").replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
+  let encP=null; const enc=bust=>{ if(bust) encP=null; return encP||(encP=fetch("content.enc?v="+VER+(bust?"&r="+Date.now():""),bust?{cache:"reload"}:{}).then(r=>{ if(!r.ok) throw 0; return r.arrayBuffer(); }).catch(()=>{ encP=null; throw new Error("net"); })); };
+  /* 戻り値：中身のオブジェクト／"bad"（鍵が違う）／"net"（読み込めない） */
+  async function open(k,again){ if(!window.DecompressionStream||!(window.crypto&&crypto.subtle)) return "old"; let buf; try{ buf=new Uint8Array(await enc(again)); }catch(e){ return "net"; }
+    try{ const key=await crypto.subtle.importKey("raw",b64(k),"AES-GCM",false,["decrypt"]);
+      const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:buf.slice(0,12)},key,buf.slice(12));
+      return JSON.parse(await new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream("gzip"))).text()); }catch(e){ return again?"bad":open(k,true); } }
+  async function api(tok,p,o){ o=o||{}; const r=await fetch("https://api.github.com"+p,Object.assign({},o,{cache:"no-store",headers:Object.assign({"Authorization":"Bearer "+tok,"Accept":"application/vnd.github+json"},o.body?{"Content-Type":"application/json"}:{})}));
+    if(r.status===401) throw new Error("401"); if(!r.ok) throw new Error("net"); return r.json(); }
+  async function findGist(tok){ for(let p=1;p<=5;p++){ const l=await api(tok,"/gists?per_page=100&page="+p); if(!l.length) break; const h=l.find(g=>g.files&&g.files[SFILE]); if(h) return h.id; } return null; }
+  async function gistKey(tok,gid){ const g=await api(tok,"/gists/"+gid); const f=g.files&&g.files[KFILE]; if(!f) return null; try{ return JSON.parse(f.content).k||null; }catch(e){ return null; } }
+  /* 開く：タイトル・アイコン類・CSS・画面の骨組みを入れてから、データとプログラムを1つのscriptとして実行 */
+  function run(b){ root.remove(); const nc=document.getElementById("nfcss"); if(nc) nc.remove(); document.documentElement.style.background=document.body.style.background="";
+    document.title=b.title; document.head.insertAdjacentHTML("beforeend",b.head);
+    const st=document.createElement("style"); st.textContent=b.css; document.head.appendChild(st);
+    document.body.insertAdjacentHTML("afterbegin",b.shell);
+    const s=document.createElement("script"); s.textContent=b.content+"\n"+b.app; document.body.appendChild(s); }
+  function lock(note){
+    document.documentElement.style.background=document.body.style.background="#fff";
+    const hasTok=!!(cfg&&cfg.token); let tok=hasTok?cfg.token:"", gid=hasTok?(cfg.gist||null):null, days=0, pend=null;
+    root.innerHTML=`<div class="nf" id="nf"><div class="nf-c"><h1 class="nf-h" aria-label="404"><span>4</span><span id="nf0" role="button" tabindex="-1">0</span><span>4</span></h1>
+      <p class="nf-p">お探しのページは見つかりませんでした。</p>
+      <form class="nf-in" id="nfIn" hidden autocomplete="off"><input id="nfT" type="password" spellcheck="false" autocapitalize="off" aria-label="code">
+        <div class="nf-d" id="nfD" ${hasTok?"hidden":""}>${[[0,"ずっと"],[7,"7日"],[30,"30日"],[90,"90日"]].map(([d,t])=>`<button type="button" data-d="${d}" class="${d===0?"on":""}">${t}</button>`).join("")}</div>
+        <div class="nf-m" id="nfM"></div></form></div></div>`;
+    const inp=document.getElementById("nfT"), box=document.getElementById("nfIn"), m=document.getElementById("nfM");
+    const say=t=>{ m.textContent=t||""; }, shake=t=>{ say(t); box.classList.remove("shake"); void box.offsetWidth; box.classList.add("shake"); inp.select(); };
+    if(note){ box.hidden=false; say(note); }
+    document.getElementById("nf0").onclick=()=>{ box.hidden=false; setTimeout(()=>inp.focus(),30); };
+    box.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{ days=+b.dataset.d; box.querySelectorAll("[data-d]").forEach(x=>x.classList.toggle("on",x===b)); inp.focus(); });
+    const warp=(o,k)=>{ localStorage.setItem(KEYK,k); document.getElementById("nf").classList.add("warp"); setTimeout(()=>run(o),900); };
+    box.onsubmit=async e=>{ e.preventDefault(); const v=(inp.value||"").replace(/[\s`'"“”‘’「」]/g,""); if(!v) return; say("…");
+      try{
+        const isTok=/^(ghp_|github_pat_|gho_)/.test(v);
+        /* トークン：すでに覚えていても貼り直せば入れ替える（順番はトークン→鍵でも、鍵→トークンでもよい） */
+        if(isTok){ tok=v; gid=await findGist(tok); const found=!!gid;
+          if(!gid) gid=(await api(tok,"/gists",{method:"POST",body:JSON.stringify({description:"data",public:false,files:{[SFILE]:{content:"{}"}}})})).id;
+          const ua=/iPhone|iPad|Android/i.test(navigator.userAgent)?"スマホ/タブレット":"PC";
+          const sameTok=hasTok&&cfg.token===tok;
+          localStorage.setItem(CFG,JSON.stringify({token:tok,gist:gid,dev:ua,until:sameTok?(cfg.until||0):(days>0?Date.now()+days*864e5:0)}));
+          if(!sameTok) localStorage.setItem("sync_meta",JSON.stringify({rev:"",keys:{},preferCloud:found}));
+          cfg=rd(CFG);
+          /* 先に鍵だけ入れてあった場合は、その鍵をGistに置いてそのまま開く */
+          if(pend){ try{ await api(tok,"/gists/"+gid,{method:"PATCH",body:JSON.stringify({files:{[KFILE]:{content:JSON.stringify({k:pend.k})}}})}); }catch(e){} return warp(pend.o,pend.k); }
+          const k=await gistKey(tok,gid); if(!k){ inp.value=""; return say("key?"); }
+          const o=await open(k); if(o==="old") return shake("browser?"); if(o==="net") return shake("offline"); if(o==="bad") return shake("×");
+          return warp(o,k); }
+        const o=await open(v); if(o==="old") return shake("browser?"); if(o==="net") return shake("offline"); if(o==="bad") return shake("×");
+        if(tok){ try{ if(!gid) gid=await findGist(tok); if(gid) await api(tok,"/gists/"+gid,{method:"PATCH",body:JSON.stringify({files:{[KFILE]:{content:JSON.stringify({k:v})}}})}); }catch(e){} }
+        warp(o,v);
+      }catch(err){ shake(err.message==="401"?"token?":"offline"); } };
+  }
+  (async()=>{
+    const k=localStorage.getItem(KEYK);
+    if(k){ const o=await open(k); if(o!=="bad"&&o!=="net"){ run(o); return; }
+      if(o==="old"){ lock("browser?"); return; } if(o==="net"){ lock("offline"); return; } localStorage.removeItem(KEYK); }
+    if(cfg&&cfg.token){ try{ const gid=cfg.gist||await findGist(cfg.token); if(gid){ const k2=await gistKey(cfg.token,gid);
+        if(k2){ const o=await open(k2); if(o!=="bad"&&o!=="net"){ localStorage.setItem(KEYK,k2); run(o); return; } if(o==="old"){ lock("browser?"); return; } if(o==="net"){ lock("offline"); return; } }
+        else { lock("key?"); return; } } }catch(e){ lock(e.message==="401"?"token?":"offline"); return; } }
+    lock();
+  })();
+})();
+</script>
+</body></html>
