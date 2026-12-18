@@ -69,7 +69,20 @@ label.fl i{font-style:normal;font-weight:400;color:var(--mut);font-size:12px;dis
 .ref a{color:var(--pri);font-weight:700;text-decoration:none}.ref p{margin:2px 0 10px;font-size:13px;color:var(--mut)}
 .empty{text-align:center;color:var(--mut);padding:20px 0}
 .row{display:flex;gap:8px}.row>*{flex:1}
-@media(min-width:1000px){
+.fig{display:flex;align-items:center;gap:4px;overflow-x:auto;margin:12px -6px;padding:4px 6px 8px;scroll-snap-type:x proximity}
+.fig .st{flex:0 0 auto;width:min(250px,62vw);scroll-snap-align:start;text-align:center}
+.fig .st svg,.molbox svg,.qimg svg{width:100%;height:auto;display:block}
+.fig .st .nm{font-size:12.5px;font-weight:700}
+.fig .ar{flex:0 0 auto;width:92px;text-align:center;font-size:11.5px;color:var(--pc);line-height:1.4}
+.fig .ar b{display:block;font-size:22px;line-height:1}
+.molbox{max-width:420px;margin:10px auto;text-align:center}.molbox .nm{font-size:13px;font-weight:700}
+.qimg{max-width:420px;margin:0 auto 6px;background:#fff;border-radius:12px}
+.drill{display:grid;grid-template-columns:1fr;gap:10px}
+.drill button{text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:14px;font:inherit;cursor:pointer;color:var(--ink)}
+.drill button b{display:block;font-size:16px}.drill button span{font-size:13px;color:var(--mut)}
+#pad{width:100%;height:300px;border:1.5px dashed #c9cbe0;border-radius:14px;background:#fff;touch-action:none;display:block}
+.hint{background:#f4f0fd;border-radius:12px;padding:10px 12px;font-size:14px;margin:8px 0}
+@media(min-width:1000px){.drill{grid-template-columns:1fr 1fr 1fr}
  main{max-width:1180px;display:block}
  .cols{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
  #viewer{height:520px}
@@ -84,6 +97,7 @@ label.fl i{font-style:normal;font-weight:400;color:var(--mut);font-size:12px;dis
 <main id="app"></main>
 <nav id="nav"></nav>
 <script src="data.js"></script>
+<script src="data5.js"></script>
 <script>
 const KEY="mol_v1", INT=[1,3,7,14,30,60,120];
 const $=s=>document.querySelector(s);
@@ -100,10 +114,34 @@ const partOf=id=>PARTS.find(p=>p.id===id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
 
+/* ---------- 構造式データ（mols.js）を後から読む ---------- */
+let molP=null;
+function ensureMols(){ if(window.MOLDATA) return Promise.resolve(); if(!molP) molP=new Promise((ok,ng)=>{ const s=document.createElement("script"); s.src="mols.js"; s.onload=()=>{ addMolQs(); ok(); }; s.onerror=ng; document.head.appendChild(s); }); return molP; }
+const WRITE=[["skel","ステロイド骨格と番号（1〜19）","6-6-6-5 の階段。1はA環のてっぺん、3は左下、5と10がA/Bのつなぎ目、13・17はD環側。18はC13、19はC10の上（β）"],
+ ["chol","コレステロール","骨格＋3β-OH＋5-6の二重結合（Δ5）＋C17から8炭素の側鎖（20〜27）"],
+ ["prog","プロゲステロン","3-ケト・4-5の二重結合（Δ4）＋C17にアセチル（C20=O・C21）"],
+ ["cort","コルチゾール","3-ケト・Δ4・11β-OH・17α-OH・20-ケト・21-OH"],
+ ["aldo","アルドステロン","コルチコステロン（3-ケト・Δ4・11β-OH・20-ケト・21-OH）の18位をアルデヒド（CHO）に"],
+ ["t","テストステロン","3-ケト・Δ4・17β-OH。側鎖なし（C19）"],
+ ["e2","エストラジオール","A環をベンゼン環に、3位はフェノールの OH、19なし、17β-OH（C18）"],
+ ["dex","デキサメタゾン","コルチゾール＋1-2の二重結合（Δ1）＋9α-F＋16α-CH₃"],
+ ["d3","ビタミンD3","B環を9-10で開く。A環は下に回り、10位に=CH₂（19）、3β-OH。C/D環とコレステロールの側鎖はそのまま"],
+ ["125d","1,25(OH)₂D3（カルシトリオール）","ビタミンD3＋1α-OH＋25-OH"],
+ ["t4","T4（サイロキシン）","チロシン（内環＋アラニン）の4位の O に外環をエーテルでつなぐ。I は 3・5・3′・5′、外環の4′は OH"],
+ ["t3","T3","T4 から外環の 5′ の I を1つ消す"]];
+function addMolQs(){ const D=window.MOLDATA; if(!D||ALLQ.some(q=>q.id.startsWith("h_"))) return;
+ D.holes.forEach((h,i)=>ALLQ.push({id:"h_"+i,q:`${D.mols[h.k].n}：青い位置（${h.p}位）には何がつく？`,a:h.o,c:0,why:`正解は「${h.a}」。`,img:h.svg,src:{part:"p5"}}));
+ Object.values(D.groups).forEach(g=>g.forEach(k=>{ const others=shuffle(g.filter(x=>x!==k)).slice(0,3); ALLQ.push({id:"id_"+k,q:"この構造式は？",a:[D.mols[k].n,...others.map(x=>D.mols[x].n)],c:0,why:"「"+D.mols[k].n+"」。見分けるポイントを図で確認しよう。",img:D.mols[k].svg,src:{part:"p5"}}); }));
+ nav(); }
+function figHTML(f){ const D=window.MOLDATA, st=D.figs[f]; if(!st) return "";
+ return '<div class="fig">'+st.map((x,i)=>(i?`<div class="ar"><b>→</b>${esc(x.e||"")}</div>`:"")+`<div class="st">${x.svg||D.mols[x.k].svg}<div class="nm">${esc(D.mols[x.k].n)}</div></div>`).join("")+'</div><div class="mut" style="text-align:center;margin-top:-6px">黄色＝前の分子から変わったところ（横にスクロール）</div>'; }
+function molHTML(k){ const m=window.MOLDATA.mols[k]; return m?`<div class="molbox">${m.svg}<div class="nm">${esc(m.n)}</div></div>`:""; }
+function body(h){ return h.replace(/\{\{FIG:([\w]+)\}\}/g,(_,f)=>figHTML(f)).replace(/\{\{MOL:([\w]+)\}\}/g,(_,k)=>molHTML(k)); }
+
 /* ---------- 画面切り替え ---------- */
 const TABS=[["home","ホーム",'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'],["learn","学ぶ",'<path d="M4 5h7a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-7a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h7z"/>'],["cases","症例3D",'<circle cx="7" cy="7" r="3"/><circle cx="17" cy="8" r="2.5"/><circle cx="12" cy="17" r="3.5"/><path d="M7 7l10 1M7 7l5 10M17 8l-5 9"/>'],["review","復習",'<path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4"/>'],["notes","分子で読む",'<path d="M5 4h11l3 3v13H5zM8 10h8M8 14h8M8 18h5"/>']];
 let tab="home", stack=[];
-function nav(){ const d=due().length; $("#nav").innerHTML=TABS.map(([k,n,ic])=>`<button class="${tab===k?"on":""}" onclick="go('${k}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">${ic}</svg><span>${n}${k==="review"&&d?`<span class="badge">${d}</span>`:""}</span></button>`).join(""); }
+function nav(){ const d=due().length+WRITE.filter(x=>S.cards["w_"+x[0]]&&S.cards["w_"+x[0]].due<=today()).length; $("#nav").innerHTML=TABS.map(([k,n,ic])=>`<button class="${tab===k?"on":""}" onclick="go('${k}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">${ic}</svg><span>${n}${k==="review"&&d?`<span class="badge">${d}</span>`:""}</span></button>`).join(""); }
 function go(k){ tab=k; stack=[]; render(); scrollTo(0,0); }
 function push(fn){ stack.push(fn); nav(); fn(); scrollTo(0,0); $("#back").style.display="block"; }
 $("#back").onclick=()=>{ stack.pop(); if(stack.length) stack[stack.length-1](); else render(); scrollTo(0,0); };
@@ -123,7 +161,7 @@ function home(){ head("分子から病気を読む","電子 → 形 → 遺伝�
  </div><div>
  <div class="card"><h3>どんな病気にも使える「5つの問い」</h3><ol style="margin:0;padding-left:1.3em">
  <li>どの分子？（何をして、どこで働く）</li><li>どんな形？（何量体・ドメイン・補因子）</li><li>変異はどこ？（コア・表面・活性部位・界面）</li><li>何が起きる？（量が減る・働かない・道連れ・凝集）</li><li>治療はどこを突く？</li></ol>
- <div class="row" style="margin-top:10px"><button class="btn sub sm" onclick="go('cases')">症例で見る</button><button class="btn sub sm" onclick="go('notes')">自分で書く</button></div></div>
+ <div class="row" style="margin-top:10px"><button class="btn sub sm" onclick="tab='learn';push(()=>drill())">構造式ドリル</button><button class="btn sub sm" onclick="go('cases')">症例で見る</button><button class="btn sub sm" onclick="go('notes')">自分で書く</button></div></div>
  <div class="card ref"><h3>いっしょに使える外部サイト</h3>${REFS.map(r=>`<a href="${r.u}" target="_blank" rel="noopener">${esc(r.t)} ↗</a><p>${esc(r.d)}</p>`).join("")}</div>
  </div></div>`;
 }
@@ -133,22 +171,23 @@ function learn(){ head("学ぶ","1部から順に。1回 6〜8分");
  $("#app").innerHTML='<div class="cols">'+PARTS.map(p=>{
   const ls=p.id==="p4"?CASES:LESSONS.filter(l=>l.part===p.id); const dn=ls.filter(l=>S.done[l.id]).length;
   return `<div class="card part" style="--pc:${p.color}"><div class="ph"><h3>${p.no}部　${p.title}</h3><span>${dn}/${ls.length}</span></div><p class="s">${p.sub}</p><div class="bar"><i style="width:${dn/ls.length*100}%"></i></div>
-  <div style="margin-top:6px">${ls.map((l,i)=>`<div class="li ${S.done[l.id]?"done":""}" onclick="push(()=>${p.id==="p4"?"caseView":"lesson"}('${l.id}'))"><div class="n">${S.done[l.id]?"✓":i+1}</div><div class="t">${esc(l.title)}</div><div class="m">${l.min?l.min+"分":l.pdb}</div></div>`).join("")}</div></div>`;
+  ${p.id==="p5"?`<button class="btn full" style="margin:10px 0 2px;background:${p.color}" onclick="push(()=>drill())">✍️ 構造式ドリル（穴あき・名前当て・手で書く）</button>`:""}<div style="margin-top:6px">${ls.map((l,i)=>`<div class="li ${S.done[l.id]?"done":""}" onclick="push(()=>${p.id==="p4"?"caseView":"lesson"}('${l.id}'))"><div class="n">${S.done[l.id]?"✓":i+1}</div><div class="t">${esc(l.title)}</div><div class="m">${l.min?l.min+"分":l.pdb}</div></div>`).join("")}</div></div>`;
  }).join("")+'</div>';
 }
 function quizBlock(qs,onDone){
  let i=0, right=0; const box=document.createElement("div"); box.className="card quiz";
  function one(){ if(i>=qs.length){ box.innerHTML=`<h3>確認問題 ${right}/${qs.length}</h3><p class="mut">まちがえた問題は明日、合った問題は間をあけて「復習」に出ます。</p>`; onDone&&onDone(right); return; }
   const q=qs[i], ord=shuffle(q.a.map((a,k)=>({a,k})));
-  box.innerHTML=`<div class="qnum">確認問題 ${i+1}/${qs.length}</div><div class="qq">${esc(q.q)}</div>`+ord.map(o=>`<button class="opt" data-k="${o.k}">${esc(o.a)}</button>`).join("")+`<div class="why" style="display:none"></div>`;
+  box.innerHTML=`<div class="qnum">確認問題 ${i+1}/${qs.length}</div>${q.img?`<div class="qimg">${q.img}</div>`:""}<div class="qq">${esc(q.q)}</div>`+ord.map(o=>`<button class="opt" data-k="${o.k}">${esc(o.a)}</button>`).join("")+`<div class="why" style="display:none"></div>`;
   box.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{ if(box.dataset.lock)return; box.dataset.lock=1; const ok=+b.dataset.k===q.c; if(ok) right++;
    box.querySelectorAll(".opt").forEach(x=>{ if(+x.dataset.k===q.c) x.classList.add("ok"); }); if(!ok) b.classList.add("ng");
    grade(q.id,ok); const w=box.querySelector(".why"); w.style.display="block"; w.innerHTML=(ok?"⭕ ":"✕ ")+esc(q.why)+`<div style="margin-top:10px"><button class="btn sm">次へ</button></div>`;
    w.querySelector("button").onclick=()=>{ delete box.dataset.lock; i++; one(); }; });
  } one(); return box; }
-function lesson(id){ const l=LESSONS.find(x=>x.id===id), p=partOf(l.part); document.documentElement.style.setProperty("--pc",p.color);
+function lesson(id){ const l=LESSONS.find(x=>x.id===id), p=partOf(l.part);
+ if(/\{\{/.test(l.body)&&!window.MOLDATA){ $("#app").innerHTML='<div class="card empty">構造式を読みこみ中…</div>'; ensureMols().then(()=>{ if(stack.length&&stack[stack.length-1]) lesson(id); }); return; } document.documentElement.style.setProperty("--pc",p.color);
  head(l.title,p.no+"部 "+p.title);
- $("#app").innerHTML=`<div class="lesson"><div class="card"><span class="tag">${p.no}部　約${l.min}分</span><h2>${esc(l.title)}</h2>${l.body}
+ $("#app").innerHTML=`<div class="lesson"><div class="card"><span class="tag">${p.no}部　約${l.min}分</span><h2>${esc(l.title)}</h2>${body(l.body)}${l.part==="p5"?`<button class="btn sub full" style="margin-top:10px" onclick="push(()=>drill())">✍️ 構造式ドリルで練習</button>`:""}
  <div class="clinic"><b class="h">臨床につなぐ</b>${l.clinic}</div></div><div id="qz"></div><div id="nx"></div></div>`;
  $("#qz").appendChild(quizBlock(l.q.map((q,i)=>({...q,id:l.id+"_"+i})),()=>{ S.done[l.id]=S.done[l.id]||today(); touch(); save(); nav();
   const n=nextLesson(); $("#nx").innerHTML=n?`<button class="btn full" onclick="push(()=>lesson('${n.id}'))">次へ：${esc(n.title)}</button>`:`<button class="btn full" onclick="go('cases')">症例へ進む</button>`; }));
@@ -168,6 +207,7 @@ async function show3d(c){
   const m=V.addModel(txt,"pdb",c.assembly?{doAssembly:true}:{});
   V.setStyle({},{cartoon:{colorscheme:"chain",opacity:.92}});
   V.setStyle({resn:["HOH"]},{});
+  if(c.only) V.setStyle({not:{chain:c.only}},{});
   V.addStyle({hetflag:true,resn:["ZN","FE"]},{sphere:{scale:.9,color:"#7a7f99"}});
   if(c.ligand) V.addStyle({hetflag:true,not:{resn:["HOH","ZN","FE","HEM"]}},{stick:{colorscheme:"greenCarbon",radius:.22}});
   V.addStyle({resn:"HEM"},{stick:{colorscheme:"orangeCarbon",radius:.15}});
@@ -197,11 +237,47 @@ function caseView(id){ const c=CASES.find(x=>x.id===id); document.documentElemen
  show3d(c);
 }
 
+/* ---------- 構造式ドリル ---------- */
+function drill(){ document.documentElement.style.setProperty("--pc","#8a4fd6"); head("構造式ドリル","見て → 当てて → 自分で書く");
+ if(!window.MOLDATA){ $("#app").innerHTML='<div class="card empty">構造式を読みこみ中…</div>'; ensureMols().then(()=>drill()); return; }
+ const w=WRITE.filter(x=>S.cards["w_"+x[0]]&&S.cards["w_"+x[0]].b>=2).length;
+ $("#app").innerHTML=`<div class="lesson"><div class="card"><p style="margin:0 0 10px">構造式を<b>そらで書ける</b>ようになるための3段階。1→2→3 の順に進むと定着しやすい。どれも間をあけて「復習」に出てきます。</p>
+ <div class="drill"><button onclick="push(()=>drillQ('id'))"><b>① 名前当て</b><span>構造式を見て名前を選ぶ。似た分子の見分けポイントに目を慣らす</span></button>
+ <button onclick="push(()=>drillQ('h'))"><b>② 穴あき構造式</b><span>青い位置に何がつく？ β/α、OH/ケトン、ヨウ素の有無</span></button>
+ <button onclick="push(()=>writeList())"><b>③ 手で書く</b><span>指で書いて答え合わせ（${w}/${WRITE.length} 書けた）</span></button></div></div></div>`; }
+function drillQ(kind){ head(kind==="h"?"穴あき構造式":"名前当て","8問ずつ。まちがえた問題は明日また出ます");
+ const pool=ALLQ.filter(q=>q.id.startsWith(kind+"_")); const fresh=shuffle(pool.filter(q=>!S.cards[q.id])), seen=shuffle(pool.filter(q=>S.cards[q.id]));
+ const qs=fresh.concat(seen).slice(0,8).map(q=>({...q,a:q.a.slice()}));
+ $("#app").innerHTML='<div class="lesson"><div id="qz"></div></div>';
+ $("#qz").appendChild(quizBlock(qs,()=>{ touch(); save(); nav(); $("#qz").insertAdjacentHTML("beforeend",`<button class="btn full" onclick="drillQ('${kind}')">もう8問</button>`); })); }
+function writeList(){ head("手で書く","上から順に。ヒントを見ずに書けたら合格");
+ $("#app").innerHTML='<div class="lesson"><div class="card">'+WRITE.map((x,i)=>{ const c=S.cards["w_"+x[0]]; return `<div class="li ${c&&c.b>=2?"done":""}" onclick="push(()=>writeOne(${i}))"><div class="n">${c&&c.b>=2?"✓":i+1}</div><div class="t">${esc(x[1])}</div><div class="m">${c?"箱"+c.b:""}</div></div>`; }).join("")+'</div></div>'; }
+function writeOne(i){ const x=WRITE[i], D=window.MOLDATA; head("手で書く",x[1]);
+ $("#app").innerHTML=`<div class="lesson"><div class="card"><h3>${esc(x[1])} を書いてみよう</h3>
+ <canvas id="pad"></canvas><div class="row" style="margin-top:8px"><button class="btn sub sm" id="clr">消す</button><button class="btn sub sm" id="hnt">ヒント</button><button class="btn sm" id="ans">答え合わせ</button></div>
+ <div id="hbox"></div><div id="abox"></div></div></div>`;
+ const cv=$("#pad"), r=cv.getBoundingClientRect(), dpr=window.devicePixelRatio||1; cv.width=r.width*dpr; cv.height=r.height*dpr; const g=cv.getContext("2d"); g.scale(dpr,dpr); g.lineWidth=2.4; g.lineCap="round"; g.lineJoin="round"; g.strokeStyle="#1d2340";
+ let dn=false; const pt=e=>{ const b=cv.getBoundingClientRect(); return [e.clientX-b.left,e.clientY-b.top]; };
+ cv.onpointerdown=e=>{ dn=true; cv.setPointerCapture(e.pointerId); const [a,b]=pt(e); g.beginPath(); g.moveTo(a,b); };
+ cv.onpointermove=e=>{ if(!dn) return; const [a,b]=pt(e); g.lineTo(a,b); g.stroke(); };
+ cv.onpointerup=cv.onpointercancel=()=>{ dn=false; };
+ $("#clr").onclick=()=>g.clearRect(0,0,cv.width,cv.height);
+ let usedHint=false; $("#hnt").onclick=()=>{ usedHint=true; $("#hbox").innerHTML=`<div class="hint">💡 ${esc(x[2])}</div>`; };
+ $("#ans").onclick=()=>{ $("#abox").innerHTML=`<h4>答え</h4>${molHTML(x[0])}<p class="mut">番号・β/α（くさび/破線）・二重結合の位置まで合っているか見比べよう。</p>
+  <div class="row"><button class="btn sm" data-g="2">書けた</button><button class="btn sm sub" data-g="1">少し違う</button><button class="btn sm sub" data-g="0">書けなかった</button></div>`;
+  $("#abox").querySelectorAll("button").forEach(b=>b.onclick=()=>{ const ok=+b.dataset.g===2&&!usedHint; grade("w_"+x[0],ok); nav();
+   $("#abox").insertAdjacentHTML("beforeend",`<p class="mut">${ok?"合格。間をあけてまた書きます。":"明日もう一度。"+(usedHint&&+b.dataset.g===2?"（ヒントを見たので次回もう一度）":"")}</p>`+(i+1<WRITE.length?`<button class="btn full" onclick="push(()=>writeOne(${i+1}))">次：${esc(WRITE[i+1][1])}</button>`:"")); });
+  $("#abox").scrollIntoView({behavior:"smooth"}); }; }
+function writeReview(ids){ /* 復習で「書く」が出たとき */ }
+
 /* ---------- 復習 ---------- */
 function review(){ head("復習","間をあけて思い出すほど残る（1・3・7・14・30・60日）");
+ const dueW=WRITE.map((x,i)=>[x,i]).filter(([x])=>S.cards["w_"+x[0]]&&S.cards["w_"+x[0]].due<=today());
+ if(Object.keys(S.cards).some(k=>/^(h|id)_/.test(k))&&!window.MOLDATA){ $("#app").innerHTML='<div class="card empty">読みこみ中…</div>'; ensureMols().then(review); return; }
+ const wHTML=dueW.length?`<div class="card"><h3>✍️ 書く復習 ${dueW.length}</h3>${dueW.map(([x,i])=>`<div class="li" onclick="push(()=>writeOne(${i}))"><div class="n">✍️</div><div class="t">${esc(x[1])}</div></div>`).join("")}</div>`:"";
  const d=shuffle(due());
- if(!d.length){ const n=Object.keys(S.cards).length; $("#app").innerHTML=`<div class="card empty"><h3>今日の復習はありません</h3><p>${n?`これまでに ${n} 問を覚え中。次の復習日になると出てきます。`:"レッスンの確認問題を解くと、ここに復習が出てきます。"}</p><button class="btn sub" onclick="go('learn')">学ぶへ</button></div>`; return; }
- $("#app").innerHTML=`<div class="lesson"><p class="mut">今日の復習 ${d.length} 問</p><div id="qz"></div></div>`;
+ if(!d.length){ const n=Object.keys(S.cards).length; $("#app").innerHTML=wHTML+`<div class="card empty"><h3>今日の復習はありません</h3><p>${n?`これまでに ${n} 問を覚え中。次の復習日になると出てきます。`:"レッスンの確認問題を解くと、ここに復習が出てきます。"}</p><button class="btn sub" onclick="go('learn')">学ぶへ</button></div>`; return; }
+ $("#app").innerHTML=`<div class="lesson">${wHTML}<p class="mut">今日の復習 ${d.length} 問</p><div id="qz"></div></div>`;
  $("#qz").appendChild(quizBlock(d,()=>{ nav(); $("#qz").insertAdjacentHTML("beforeend",`<button class="btn full" onclick="go('home')">ホームへ</button>`); }));
 }
 
@@ -221,6 +297,7 @@ function noteEdit(id){ let n=S.notes.find(x=>x.id===id); const isNew=!n; n=n||{i
  if(!isNew) $("#nd").onclick=()=>{ if(!confirm("この病気のノートを削除しますか？")) return; S.notes=S.notes.filter(x=>x.id!==n.id); save(); stack=[]; notes(); $("#back").style.display="none"; };
 }
 render();
+setTimeout(()=>ensureMols().catch(()=>{}),1200);
 </script>
 <script src="../s.js"></script>
 </body></html>
