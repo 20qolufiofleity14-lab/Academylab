@@ -2,7 +2,7 @@
 (function(){
   if(window.LabSync) return;
   const SKIP=["hub_home_url","sync_cfg","sync_meta","sync_meta_endo","content_key","ui_theme","ui_bg","sync_prog_day"];
-  const CFG="sync_cfg", META="sync_meta", FILE=atob("YWNhZGVteS1zeW5jLmpzb24="), KA=atob("ZW5kb19hY2FkZW15X3Yx"), KW="lab_wallet_v1";
+  const CFG="sync_cfg", META="sync_meta", FILE=atob("YWNhZGVteS1zeW5jLmpzb24="), KA=atob("ZW5kb19hY2FkZW15X3Yx"), KW="lab_wallet_v1", MARK=atob("YWNhZGVteS1wcml2YXRlLmpzb24="), PROG=atob("YWNhZGVteS1wcm9ncmVzcy5qc29u");
   const SJ=x=>JSON.stringify(x);
   function cfg(){ let c=null; try{ c=JSON.parse(localStorage.getItem(CFG)||"null"); }catch(e){}
     if(c&&c.until&&Date.now()>c.until){ [CFG,META,"content_key"].forEach(k=>localStorage.removeItem(k)); return null; } return c; }
@@ -17,7 +17,19 @@
     if(r.status===404) throw new Error("同期の保管場所が見つかりません");
     if(!r.ok) throw new Error("GitHubとの通信に失敗しました（"+r.status+"）");
     return r.json(); }
-  async function findGist(){ for(let p=1;p<=5;p++){ const l=await api("/gists?per_page=100&page="+p); if(!l.length) break; const h=l.find(g=>g.files&&g.files[FILE]); if(h) return h.id; } return null; }
+  /* 全記録の保管場所（目印つき）を優先して探す。目印つきがなければ昔の場所。戻り値 {id, v2, prog} */
+  async function findGist(){ const all=[]; for(let p=1;p<=5;p++){ const l=await api("/gists?per_page=100&page="+p); all.push(...l); if(l.length<100) break; }
+    const mk=all.filter(g=>g.files&&g.files[MARK]&&g.files[FILE]).sort((a,b)=>String(a.created_at).localeCompare(String(b.created_at))||String(a.id).localeCompare(String(b.id)))[0];
+    if(mk){ const pg=all.find(g=>g.files&&!g.files[MARK]&&g.files[PROG]); return {id:mk.id,v2:true,prog:pg?pg.id:""}; }
+    const h=all.find(g=>g.files&&g.files[FILE]); return h? {id:h.id} : null; }
+  /* 引っ越し前の場所で同期を続けていた端末は、手元の「前回そろえた時点」が新しい場所の流れと食い違う（そのままだとその間の記録が上書きで消える）。
+     分けた時点の中身（目印ファイルの from）を共通の出発点にして、両方の変更を残す */
+  const revT=r=>parseInt(String(r||"").slice(0,8),36)||0;
+  async function rebase(gid){ const m=meta(); if(!m.rev) return; const g=await api("/gists/"+gid), x=g.files&&g.files[MARK]; if(!x) return;
+    let f=null; try{ f=JSON.parse(x.truncated? await (await fetch(x.raw_url,{cache:"no-store"})).text() : x.content).from; }catch(e){ throw new Error("保管場所を読めませんでした"); }
+    if(!f||!f.data||revT(m.rev)<=revT(f.rev)) return;
+    const keys={}; for(const k in f.data) keys[k]=keyHash(k,f.data[k]); await baseSet(f.data); setMeta({rev:f.rev,keys,at:m.at}); }
+  async function put(c,g){ if(g.v2&&c.v!==2) await rebase(g.id); c.gist=g.id; if(g.v2){ c.v=2; if(g.prog) c.prog=g.prog; } localStorage.setItem(CFG,JSON.stringify(c)); }
   async function pull(gid){ const g=await api("/gists/"+gid); const f=g.files&&g.files[FILE]; if(!f) return null;
     let t=f.content; if(f.truncated) t=await (await fetch(f.raw_url,{cache:"no-store"})).text(); try{ return JSON.parse(t); }catch(e){ return null; } }
   function idArr(a){ return Array.isArray(a)&&a.length>0&&a.every(x=>x&&typeof x==="object"&&!Array.isArray(x)&&x.id!=null)&&new Set(a.map(x=>String(x.id))).size===a.length; }
@@ -59,7 +71,8 @@
   let busy=false;
   /* 戻り値："pulled"（ほかの端末の記録を取り込んだ）/"pushed"/"same"/"error"/null（この端末は未設定） */
   async function now(){ let c=cfg(); if(!c||!c.token||busy) return null; busy=true;
-    try{ if(!c.gist){ const g=await findGist(); if(!g) throw new Error("同期の保管場所がまだありません"); c.gist=g; localStorage.setItem(CFG,JSON.stringify(c)); }
+    try{ /* まだ引っ越し前の端末は、新しい保管場所ができていないか毎回たしかめる（作るのはアカデミー本体だけ） */
+      if(!c.gist||c.v!==2){ const g=await findGist(); if(g&&(g.v2||!c.gist)) await put(c,g); if(!c.gist) throw new Error("同期の保管場所がまだありません"); }
       const m=meta(), base=m.keys||{}, local=snap(), bvals=(await baseGet())||{};
       const cloud=await pull(c.gist), cdata=(cloud&&cloud.data)||{}, changed=!!(cloud&&cloud.rev&&cloud.rev!==m.rev);
       let pulled=false, push=!cloud||!cloud.rev;
@@ -86,9 +99,9 @@
     const old=cfg(), dev=/iPhone|iPad|Android/i.test(navigator.userAgent)? "スマホ/タブレット":"PC";
     const until= days>0? Date.now()+days*864e5 : (old&&old.token===token? old.until||0 : 0);
     localStorage.setItem(CFG,JSON.stringify({token,dev,until}));
-    try{ let gid=await findGist(); const found=!!gid;
-      if(!gid) gid=(await api("/gists",{method:"POST",body:SJ({description:"data",public:false,files:{[FILE]:{content:"{}"}}})})).id;
-      localStorage.setItem(CFG,JSON.stringify({token,gist:gid,dev,until}));
+    try{ let g=await findGist(); const found=!!g;
+      if(!g) g={id:(await api("/gists",{method:"POST",body:SJ({description:"data",public:false,files:{[FILE]:{content:"{}"}}})})).id};
+      await put(old&&old.token===token? {token,dev,until,v:old.v} : {token,dev,until},g);
       if(!old||old.token!==token) setMeta({rev:"",keys:{},preferCloud:found});
     }catch(e){ if(old) localStorage.setItem(CFG,JSON.stringify(old)); else localStorage.removeItem(CFG); throw e; }
     return run(); }
