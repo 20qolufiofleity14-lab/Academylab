@@ -30,7 +30,7 @@ html,body{margin:0;background:#fff}
 /* 中身（画面・プログラム・データ）はすべて content.enc に暗号化してある。鍵を持つブラウザだけが開ける。
    鍵は持ち主の非公開Gistに置き、同期のトークンで取ってくる。鍵のないブラウザには404だけを見せる */
 (function(){
-  const KEYK="content_key", CFG="sync_cfg", SFILE=atob("YWNhZGVteS1zeW5jLmpzb24="), KFILE=atob("YWNhZGVteS1rZXkuanNvbg=="), MFILE=atob("YWNhZGVteS1wcml2YXRlLmpzb24="), VER="fcc75d539a";
+  const KEYK="content_key", CFG="sync_cfg", SFILE=atob("YWNhZGVteS1zeW5jLmpzb24="), KFILE=atob("YWNhZGVteS1rZXkuanNvbg=="), MFILE=atob("YWNhZGVteS1wcml2YXRlLmpzb24="), VER="c9a1075761";
   const root=document.getElementById("nfRoot");
   const rd=k=>{ try{ return JSON.parse(localStorage.getItem(k)||"null"); }catch(e){ return null; } };
   let cfg=rd(CFG);
