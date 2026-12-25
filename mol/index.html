@@ -91,10 +91,15 @@ label.fl i{font-style:normal;font-weight:400;color:var(--mut);font-size:12px;dis
  .lesson{max-width:760px;margin:0 auto}
 }
 #toMito{display:block;max-width:760px;margin:10px auto -4px;padding:0 16px;color:var(--pri);font-size:14px;font-weight:700;text-decoration:none}
+header .ttls{flex:1;min-width:0}
+/* アカデミーへ戻る（どの画面でも右上に出る） */
+#toAca{flex:none;display:flex;align-items:center;gap:4px;min-height:36px;padding:0 11px;border:1px solid var(--line);border-radius:99px;background:#fff;color:var(--pri);font-size:12px;font-weight:700;text-decoration:none;white-space:nowrap}
+#toAca svg{width:16px;height:16px}
 </style></head><body>
 <header><button class="back" id="back" aria-label="もどる">‹</button>
 <svg class="logo" viewBox="0 0 32 32"><circle cx="9" cy="10" r="4.5" fill="#4a56e2"/><circle cx="23" cy="9" r="3.5" fill="#d6457a"/><circle cx="16" cy="23" r="5" fill="#14a38b"/><path d="M9 10L23 9M9 10L16 23M23 9L16 23" stroke="#1d2340" stroke-width="1.6" opacity=".35"/></svg>
-<div><h1 id="ttl">分子から病気を読む</h1><small id="sttl">電子 → 形 → 遺伝子 → 病気と治療</small></div></header>
+<div class="ttls"><h1 id="ttl">分子から病気を読む</h1><small id="sttl">電子 → 形 → 遺伝子 → 病気と治療</small></div>
+<a id="toAca" href="../" aria-label="アカデミーに戻る"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v10.5h4.5v-6h4v6h4.5V9"/></svg>アカデミー</a></header>
 <main id="app"></main>
 <nav id="nav"></nav>
 <script src="data.js"></script>

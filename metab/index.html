@@ -110,10 +110,15 @@ h4{color:var(--pc)}
 .pfw{margin:14px 0}.pf{border:1px solid var(--line);border-radius:14px;margin:8px 0;overflow:hidden;background:#fff}.pf summary{list-style:none;cursor:pointer;padding:11px 14px;font-weight:700;font-size:14.5px;display:flex;justify-content:space-between;gap:8px}.pf summary::-webkit-details-marker{display:none}.pf summary::after{content:"見る";color:var(--pri);font-size:13px;flex:none}.pf[open] summary::after{content:"とじる"}
 .pfb{padding:0 8px 12px}.pfb .pic{max-width:520px;margin:4px auto}.pfb .mut{text-align:center}.pfl{font-size:12px;color:var(--mut);margin:4px 2px}.pfl i{display:inline-block;width:10px;height:10px;border-radius:5px;margin:0 3px 0 0}
 #toMito{display:block;max-width:760px;margin:10px auto -4px;padding:0 16px;color:var(--pri);font-size:14px;font-weight:700;text-decoration:none}
+header .ttls{flex:1;min-width:0}
+/* アカデミーへ戻る（どの画面でも右上に出る） */
+#toAca{flex:none;display:flex;align-items:center;gap:4px;min-height:36px;padding:0 11px;border:1px solid var(--line);border-radius:99px;background:#fff;color:var(--pri);font-size:12px;font-weight:700;text-decoration:none;white-space:nowrap}
+#toAca svg{width:16px;height:16px}
 </style></head><body>
 <header><button class="back" id="back" aria-label="もどる">‹</button>
 <svg class="logo" viewBox="0 0 32 32" fill="none"><path d="M5 9h8l3 7 3-7h8" stroke="#0f8a7a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 16v5" stroke="#d6457a" stroke-width="2.6" stroke-linecap="round"/><circle cx="16" cy="25" r="3.4" fill="#d9822b"/></svg>
-<div><h1 id="ttl">代謝を診る</h1><small id="sttl"></small></div></header>
+<div class="ttls"><h1 id="ttl">代謝を診る</h1><small id="sttl"></small></div>
+<a id="toAca" href="../" aria-label="アカデミーに戻る"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v10.5h4.5v-6h4v6h4.5V9"/></svg>アカデミー</a></header>
 <main id="app"></main><nav id="nav"></nav>
 <script src="data.js"></script><script src="basic.js"></script><script src="acyl.js"></script><script src="emer.js"></script><script src="follow.js"></script><script src="figs.js"></script><script src="cards.js"></script><script src="cases.js"></script><script src="app.js"></script><script src="../s.js"></script>
 <script>if(window.LabSync) LabSync.onPulled=()=>{ S=load(); if(!stack.length) render(); };</script>
