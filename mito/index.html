@@ -58,12 +58,14 @@ nav button.on{color:var(--pri);font-weight:700}
 .v{background:#eef0fd!important;color:#4a56e2!important}.more .btn{margin-top:8px;text-align:left;justify-content:flex-start}
 .lesson h2{font-size:21px;line-height:1.45;margin:0 0 6px}.src{font-size:13px}.src a{display:block;color:var(--pri);padding:5px 0;text-decoration:none}
 #viewer{height:320px}.safe{font-size:12px;color:var(--mut);padding:0 4px}
+.pfw{margin:14px 0}.pf{border:1px solid var(--line);border-radius:14px;margin:8px 0;overflow:hidden;background:#fff}.pf summary{list-style:none;cursor:pointer;padding:11px 14px;font-weight:700;font-size:14.5px;display:flex;justify-content:space-between;gap:8px}.pf summary::-webkit-details-marker{display:none}.pf summary::after{content:"見る";color:var(--pri);font-size:13px;flex:none}.pf[open] summary::after{content:"とじる"}
+.pfb{padding:0 8px 12px}.pfb .pic{max-width:520px;margin:4px auto}.pfb .mut{text-align:center}.pfl{font-size:12px;color:var(--mut);margin:4px 2px}.pfl i{display:inline-block;width:10px;height:10px;border-radius:5px;margin:0 3px 0 0}
 @media(min-width:1000px){main{max-width:1080px}.cols{display:grid;grid-template-columns:1.15fr 1fr;gap:18px;align-items:start}.lesson{max-width:680px;margin:0 auto}.map{max-width:520px}#viewer{height:400px}}
 </style></head><body>
 <header><button class="back" id="back" aria-label="もどる">‹</button>
 <svg class="logo" viewBox="0 0 32 32"><ellipse cx="16" cy="16" rx="14" ry="9.5" fill="#fff" stroke="#e08a1e" stroke-width="2.6"/><path d="M6 16c2-6 4-6 5 0s4 6 5 0 4-6 5 0 3 5 5 0" fill="none" stroke="#4a56e2" stroke-width="2.4" stroke-linecap="round"/></svg>
 <div><h1 id="ttl">分子代謝栄養学</h1><small id="sttl"></small></div></header>
 <main id="app"></main><nav id="nav"></nav>
-<script src="data.js"></script><script src="app.js"></script><script src="../s.js"></script>
+<script src="../metab/figs.js"></script><script src="data.js"></script><script src="app.js"></script><script src="../s.js"></script>
 <script>if(window.LabSync) LabSync.onPulled=()=>{ S=load(); nav(); if(!stack.length) render(); };</script>
 </body></html>

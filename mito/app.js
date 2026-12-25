@@ -44,7 +44,8 @@ function story(id,k){ const s=ST.find(x=>x.id===id), p=s.s[k]; stack[stack.lengt
  if(k===3) $("#qz").appendChild(quizBlock(qsOf(s),"確認問題",()=>{ S.done[id]=S.done[id]||today(); touch(); nav(); const n=ST.find(x=>!S.done[x.id]);
   $("#nx").innerHTML=n?`<button class="btn full" onclick="stack=[];open1('${n.id}')">次へ：${n.no} ${n.t}</button>`:`<button class="btn full" onclick="go('home')">地図へもどる</button>`; })); }
 function step(id,k){ story(id,k); scrollTo(0,0); }
-function more(s){ return `<div class="card more"><h3>もっと見る</h3>${s.mol.map(m=>`<a class="btn full v" href="../mol/#l=${m[0]}">分子：${m[1]}</a>`).join("")}${s.met.map(m=>`<a class="btn full sub" href="../metab/#${m[0]}">代謝：${m[1]}</a>`).join("")}
+const PF={pdh:["pyr","tca"],fat:["fat","beta","ga2"],tca:["prop","b12","tca"],etc:["etc","tca"]};
+function more(s){ return `<div class="card">${pathFig(PF[s.id])}</div><div class="card more"><h3>もっと見る</h3>${s.mol.map(m=>`<a class="btn full v" href="../mol/#l=${m[0]}">分子：${m[1]}</a>`).join("")}${s.met.map(m=>`<a class="btn full sub" href="../metab/#${m[0]}">代謝：${m[1]}</a>`).join("")}
  <div class="clinic"><b class="h">教科書の図で見る（m3のログインが必要）</b>${s.bk.map(b=>`<a href="${MB}${b[1]}" target="_blank" rel="noopener" style="color:#a9540f;font-weight:700">${b[2]} ↗</a><br><span class="mut">『${MN}』${b[0]}ページ</span>`).join("<br>")}</div></div>
  <div class="card src"><h3>根拠</h3>${s.ref.map(r=>Array.isArray(r)?REF.pdb(r[1]):REF[r]).map(r=>`<a href="${r[1]}" target="_blank" rel="noopener">${r[0]} ↗</a>`).join("")}</div>${SAFE}`; }
 function quizBlock(qs,label,onDone){ let i=0, right=0; const box=document.createElement("div"); box.className="card quiz";
