@@ -52,7 +52,7 @@ function home(){ head("代謝を診る","1日1つ、ゼロから");
  $("#app").innerHTML=`<div class="cols"><div><div class="card" style="border-color:#bfe0da;padding:18px">${now}</div>
  ${d?`<div class="card"><h3>復習が ${d} 件あります</h3><button class="btn sub full" onclick="go('review')">復習する</button></div>`:""}
  ${lsDone("fu")<lsOf("fu").length||fuDone()<FUP.length?`<div class="card"><h3>平時の管理を先にやる</h3><p class="mut" style="margin:0 0 10px">外来で何を見て、何を変えるか（話 ${lsDone("fu")}/${lsOf("fu").length}、練習 ${fuDone()}/${FUP.length}）</p><button class="btn sub full" onclick="${lsDone("fu")<lsOf("fu").length?`tab='learn';push(()=>lesson('${(lsOf("fu").find(l=>!S.done[l.id])||{}).id}'))`:"tab='drill';push(()=>fuRun())"}">ここから始める</button></div>`:""}
- <div class="card" onclick="push(()=>cards())" style="cursor:pointer"><div class="case-li"><div class="t"><b>病気ごとの外来カード</b><span>PKU、MMA、OTC…目標・間隔・備えを1枚で</span></div><span style="color:var(--mut)">›</span></div></div>
+ <div class="card" onclick="push(()=>cards())" style="cursor:pointer"><div class="case-li"><div class="t"><b>病気ごとの外来カード</b><span>糖原病・シトリン欠損症も。目標・間隔・備えを1枚で</span></div><span style="color:var(--mut)">›</span></div></div>
  <div class="card" onclick="push(()=>words())" style="cursor:pointer"><div class="case-li"><div class="t"><b>ことば</b><span>NH₃、tHcy、C3…略語が出てきたらここで</span></div><span style="color:var(--mut)">›</span></div></div></div>
  <div><div class="card"><div class="ph" style="display:flex;justify-content:space-between"><h3>進み具合</h3><span class="mut">${streak()}日連続</span></div>${st.map((x,i)=>`<div class="li ${x[2]>=x[3]?"done":""}" onclick="${x[4]}" style="${cur>=0&&i>cur?"opacity:.55":""}"><div class="n">${x[2]>=x[3]?"✓":i+1}</div><div class="t">${x[0]}<div class="m" style="font-weight:400">${x[1]}</div></div><div class="m">${x[2]}/${x[3]}</div></div>`).join("")}<p class="mut" style="margin:8px 0 0">薄い段階は、今は気にしなくて大丈夫です。</p></div></div></div>${SAFE}`; }
 function words(){ head("ことば","略語と用語"); const g=[...new Set(WORDS.map(w=>w[0]))];
@@ -63,7 +63,7 @@ function fuRun(){ head("平時の外来","伸びる・食べる・飲む・測�
  $("#app").innerHTML='<div class="lesson"><div id="qz"></div><p class="mut">症例は架空です。実際の変更は、代謝専門医と相談して決めてください。</p></div>'; $("#qz").appendChild(quizBlock(qs.flatMap(fuQs),"平時の外来",()=>$("#qz").insertAdjacentHTML("beforeend",`<div class="row"><button class="btn" onclick="fuRun()">もう2人</button><button class="btn sub" onclick="go('home')">今日はここまで</button></div>`))); }
 const FIVE=["伸びる","食べる","飲む","測る","備える"];
 function cards(){ head("病気ごとの外来カード","診察の前に、1枚だけ見る");
- $("#app").innerHTML=`<div class="card">${CARDS.map(c=>`<div class="li" onclick="push(()=>cardOf('${c.id}'))"><div class="t">${c.n}<div class="m" style="font-weight:400">${c.s}</div></div><div class="m">›</div></div>`).join("")}</div>${SAFE}`; }
+ $("#app").innerHTML=["アミノ酸の病気","有機酸の病気","脂肪酸の病気","糖の病気"].map(g=>`<div class="card"><h3>${g}</h3>${CARDS.filter(c=>c.g===g).map(c=>`<div class="li" onclick="push(()=>cardOf('${c.id}'))"><div class="t">${c.n}<div class="m" style="font-weight:400">${c.s}</div></div><div class="m">›</div></div>`).join("")}</div>`).join("")+SAFE; }
 function cardOf(id){ const c=CARDS.find(x=>x.id===id); head(c.n,c.s);
  $("#app").innerHTML=`<div class="lesson"><div class="card" style="--pc:#8a4bb5"><h3>まず見る数字</h3><div class="big">${c.main}</div>${c.r.map((x,i)=>`<h4>${i+1}. ${FIVE[i]}</h4><p style="margin:2px 0 8px">${x}</p>`).join("")}<h4>ほかに</h4>${c.more[0]==="<"?c.more:`<p>${c.more}</p>`}${c.diff?`<h4>出典によるちがい</h4><p>${c.diff}</p>`:""}<h4>根拠</h4>${refs(c.ref)}</div>${SAFE}</div>`; }
 /* 外来の計算シート：入力は端末にも同期にも残さない */
