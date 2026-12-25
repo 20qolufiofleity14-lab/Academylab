@@ -10,7 +10,7 @@ function streak(){ let n=0; for(let i=0;i<800;i++){ if(S.days.includes(today(-i)
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
 const patQ=(p,i)=>{ const near=PATS.filter(x=>x[3]===p[3]&&x[1]!==p[1]), far=PATS.filter(x=>x[3]!==p[3]); const o=shuffle(near).concat(shuffle(far)).slice(0,3).map(x=>x[1]); return {id:"p_"+i,q:p[0],a:[p[1],...o],c:0,why:p[2]}; };
-const ALLQ=[]; LESSONS.forEach(l=>l.q.forEach((q,i)=>ALLQ.push({...q,id:l.id+"_"+i}))); MINI.forEach((m,i)=>ALLQ.push(miniQ(m,i))); ACP.forEach((m,i)=>ALLQ.push(...acQs(i))); PATS.forEach((p,i)=>ALLQ.push(patQ(p,i)));
+const ALLQ=[]; LESSONS.forEach(l=>l.q.forEach((q,i)=>ALLQ.push({...q,id:l.id+"_"+i}))); MINI.forEach((m,i)=>ALLQ.push(miniQ(m,i))); ACP.forEach((m,i)=>ALLQ.push(...acQs(i))); EMP.forEach((m,i)=>ALLQ.push(...emQs(i))); PATS.forEach((p,i)=>ALLQ.push(patQ(p,i)));
 const isDue=id=>S.cards[id]&&S.cards[id].due<=today();
 const dueQ=()=>ALLQ.filter(q=>isDue(q.id)), dueC=()=>CASES.filter(c=>isDue("c_"+c.id));
 function grade(id,ok){ const c=S.cards[id]||{b:0}; if(ok){ c.b=Math.min((c.b||0)+1,INT.length); c.due=today(INT[c.b-1]); } else { c.b=0; c.due=today(1); } S.cards[id]=c; touch(); }
@@ -34,16 +34,17 @@ const nextCase=()=>CASES.slice().sort((a,b)=>a.lv-b.lv).find(c=>!(S.ca[c.id]&&S.
 const star=n=>`<span class="lv">${"★".repeat(n)}${"☆".repeat(3-n)}</span>`;
 
 /* ---------- ホーム ---------- */
-const lsOf=k=>LESSONS.filter(l=>k==="more"?l.part!=="ac"&&l.part!=="p0":l.part===k), lsDone=k=>lsOf(k).filter(l=>S.done[l.id]).length, miniDone=()=>MINI.filter((m,i)=>S.cards["m_"+i]).length, acDone=()=>ACP.filter((m,i)=>S.cards["acb_"+i]).length;
+const EARLY=["ac","p0","em"], lsOf=k=>LESSONS.filter(l=>k==="more"?!EARLY.includes(l.part):l.part===k), lsDone=k=>lsOf(k).filter(l=>S.done[l.id]).length, miniDone=()=>MINI.filter((m,i)=>S.cards["m_"+i]).length, acDone=()=>ACP.filter((m,i)=>S.cards["acb_"+i]).length, emDone=()=>EMP.filter((m,i)=>S.cards["emb_"+i]).length;
 /* [名前, 説明, 済, 全部, 一覧への移動, 種類] */
 function steps(){ const L=(t,s,k)=>[t,s,lsDone(k),lsOf(k).length,"go('learn')","l:"+k];
- return [L("アシルカルニチン分析","何を測っているか、から","ac"),["グラフを読む練習","検査表を見て2問ずつ",acDone(),ACP.length,"go('drill')","acRun"],L("代謝のはじめの一歩","1話2分の図つき","p0"),["ミニ症例","1場面1問、ヒントつき",miniDone(),MINI.length,"go('cases')","miniRun"],L("くわしく学ぶ","検査・栄養・病気ごと","more"),["じっくり症例","外来の判断を通しで",CASES.filter(c=>S.ca[c.id]&&S.ca[c.id].n).length,CASES.length,"go('cases')","case"]]; }
+ return [L("アシルカルニチン分析","何を測っているか、から","ac"),["グラフを読む練習","検査表を見て2問ずつ",acDone(),ACP.length,"go('drill')","acRun"],L("代謝のはじめの一歩","1話2分の図つき","p0"),["ミニ症例","1場面1問、ヒントつき",miniDone(),MINI.length,"go('cases')","miniRun"],L("救急の5つの検査","1つの検査に、聞くことは1つ","em"),["5つをまとめて読む練習","救急の検査表を見て2問ずつ",emDone(),EMP.length,"go('drill')","emRun"],L("くわしく学ぶ","検査・栄養・病気ごと","more"),["じっくり症例","外来の判断を通しで",CASES.filter(c=>S.ca[c.id]&&S.ca[c.id].n).length,CASES.length,"go('cases')","case"]]; }
 function home(){ head("代謝を診る","1日1つ、ゼロから");
  const st=steps(), cur=st.findIndex(x=>x[2]<x[3]), k=cur<0?"":st[cur][5], nc=nextCase(), d=dueQ().length+dueC().length;
  const nl=k[0]==="l"&&lsOf(k.slice(2)).find(l=>!S.done[l.id]);
  const big=(m,t,b,f)=>`<div class="mut">${m}</div><h3 style="margin:4px 0 10px;font-size:19px">${t}</h3><button class="btn full" onclick="${f}">${b}</button>`;
  const now=nl?big(`今日はこれだけ（約${nl.min}分）`,esc(nl.title),"読む",`tab='learn';push(()=>lesson('${nl.id}'))`)
   :k==="acRun"?big("今日はこれだけ（2人分）","グラフを読む練習","やってみる","tab='drill';push(()=>acRun())")
+  :k==="emRun"?big("今日はこれだけ（2人分）","5つの検査をまとめて読む","やってみる","tab='drill';push(()=>emRun())")
   :k==="miniRun"?big("今日はこれだけ（3問）","ミニ症例","やってみる","tab='cases';push(()=>miniRun())")
   :k==="case"?big(`今日の症例 ${star(nc.lv)}`,esc(nc.title),"解く",`tab='cases';push(()=>caseView('${nc.id}'))`)
   :`<h3>全部ひととおり終わりました</h3><p class="mut">あとは復習で定着させましょう。</p>`;
@@ -55,6 +56,8 @@ function words(){ head("ことば","略語と用語"); const g=[...new Set(WORDS
  $("#app").innerHTML='<div class="cols">'+g.map(k=>`<div class="card"><h3>${k}</h3><table class="kv">${WORDS.filter(w=>w[0]===k).map(w=>`<tr><td>${w[1]}</td><td>${w[2]}</td></tr>`).join("")}</table></div>`).join("")+'</div>'; }
 function acRun(){ head("グラフを読む練習","①C0は足りる？ ②線を超えた棒は？"); const ix=ACP.map((m,i)=>i), fr=ix.filter(i=>!S.cards["acb_"+i]), qs=(fr.length?fr:shuffle(ix)).slice(0,2);
  $("#app").innerHTML='<div class="lesson"><div id="qz"></div><p class="mut">数値と目安は教材用の架空です。実際は検査した施設の基準で読みます。</p></div>'; $("#qz").appendChild(quizBlock(qs.flatMap(acQs),"グラフを読む",()=>$("#qz").insertAdjacentHTML("beforeend",`<div class="row"><button class="btn" onclick="acRun()">もう2人</button><button class="btn sub" onclick="go('home')">今日はここまで</button></div>`))); }
+function emRun(){ head("5つをまとめて読む","迷ったらヒントを押す"); const ix=EMP.map((m,i)=>i), fr=ix.filter(i=>!S.cards["emb_"+i]), qs=(fr.length?fr:shuffle(ix)).slice(0,2);
+ $("#app").innerHTML='<div class="lesson"><div id="qz"></div><p class="mut">数値と目安は教材用の架空です。実際は検査した施設の基準で読みます。</p></div>'; $("#qz").appendChild(quizBlock(qs.flatMap(emQs),"まとめて読む",()=>$("#qz").insertAdjacentHTML("beforeend",`<div class="row"><button class="btn" onclick="emRun()">もう2人</button><button class="btn sub" onclick="go('home')">今日はここまで</button></div>`))); }
 function miniRun(){ head("ミニ症例","1場面1問。迷ったらヒントを押す"); const ix=MINI.map((m,i)=>i), fr=ix.filter(i=>!S.cards["m_"+i]), qs=(fr.length?fr:shuffle(ix)).slice(0,3);
  $("#app").innerHTML='<div class="lesson"><div id="qz"></div></div>'; $("#qz").appendChild(quizBlock(qs.map(i=>miniQ(MINI[i],i)),"ミニ症例",()=>$("#qz").insertAdjacentHTML("beforeend",`<div class="row"><button class="btn" onclick="miniRun()">もう3問</button><button class="btn sub" onclick="go('home')">今日はここまで</button></div>`))); }
 
@@ -63,7 +66,7 @@ const partCard=p=>{ const ls=LESSONS.filter(l=>l.part===p.id), dn=ls.filter(l=>S
   return `<div class="card part" style="--pc:${p.color}"><div class="ph"><h3>${p.no?p.no+"部　":""}${p.title}</h3><span>${dn}/${ls.length}</span></div><p class="s">${p.sub}</p><div class="bar"><i style="width:${dn/ls.length*100}%"></i></div><div style="margin-top:6px">${ls.map((l,i)=>`<div class="li ${S.done[l.id]?"done":""}" onclick="push(()=>lesson('${l.id}'))"><div class="n">${S.done[l.id]?"✓":i+1}</div><div class="t">${esc(l.title)}</div><div class="m">${l.min}分</div></div>`).join("")}</div></div>`; };
 const later=(open,t,h)=>`<details class="later" ${open?"open":""}><summary>${t}</summary>${h}</details>`;
 function learn(){ head("学ぶ","上から順に"); const P=k=>PARTS.find(p=>p.id===k), all=k=>lsDone(k)>=lsOf(k).length;
- $("#app").innerHTML=partCard(P("ac"))+later(all("ac"),"次の段階：代謝のはじめの一歩（1話2分）",partCard(P("p0")))+later(all("p0"),"その次：くわしく学ぶ（1話5〜8分）",'<div class="cols">'+PARTS.filter(p=>p.no).map(partCard).join("")+'</div>'); }
+ $("#app").innerHTML=partCard(P("ac"))+later(all("ac"),"次の段階：代謝のはじめの一歩（1話2分）",partCard(P("p0")))+later(all("p0"),"その次：救急の5つの検査（1話2〜3分）",partCard(P("em")))+later(all("em"),"そのあと：くわしく学ぶ（1話5〜8分）",'<div class="cols">'+PARTS.filter(p=>p.no).map(partCard).join("")+'</div>'); }
 function quizBlock(qs,label,onDone){ let i=0,right=0; const box=document.createElement("div"); box.className="card quiz";
  function one(){ if(i>=qs.length){ box.innerHTML=`<h3>${label} ${right}/${qs.length}</h3><p class="mut">まちがえた問題は明日、合った問題は間をあけて「復習」に出ます。</p>`; onDone&&onDone(right); return; }
   const q=qs[i], ord=shuffle(q.a.map((a,k)=>({a,k}))); let lock=false;
@@ -75,12 +78,12 @@ function quizBlock(qs,label,onDone){ let i=0,right=0; const box=document.createE
  one(); return box; }
 function lesson(id){ const l=LESSONS.find(x=>x.id===id), p=partOf(l.part); pc(p.color); head(l.title,p.no?p.no+"部 "+p.title:p.title);
  $("#app").innerHTML=`<div class="lesson"><div class="card"><span class="tag">${p.no?p.no+"部":p.title}　約${l.min}分</span><h2>${esc(l.title)}</h2>${l.body}<div class="clinic"><b class="h">外来で使う</b>${l.clinic}</div>${l.ref.length?"<h4>根拠</h4>"+refs(l.ref):""}<button class="btn sub sm" style="margin-top:10px" onclick="push(()=>words())">ことばを調べる</button></div><div id="qz"></div><div id="nx"></div></div>`;
- $("#qz").appendChild(quizBlock(l.q.map((q,i)=>({...q,id:l.id+"_"+i})),"確認問題",()=>{ S.done[l.id]=S.done[l.id]||today(); touch(); nav(); const n=nextLesson(), early=l.part==="ac"||l.part==="p0", go2=n&&(!early||n.part===l.part);
-  $("#nx").innerHTML=(early?'<p class="mut" style="text-align:center">今日はここまででも十分です</p>':"")+(go2?`<button class="btn full" onclick="push(()=>lesson('${n.id}'))">次へ：${esc(n.title)}</button>`:l.part==="ac"?`<button class="btn full" onclick="tab='drill';push(()=>acRun())">グラフを読む練習へ</button>`:l.part==="p0"?`<button class="btn full" onclick="tab='cases';push(()=>miniRun())">ミニ症例へ進む</button>`:`<button class="btn full" onclick="go('cases')">症例へ進む</button>`); })); }
+ $("#qz").appendChild(quizBlock(l.q.map((q,i)=>({...q,id:l.id+"_"+i})),"確認問題",()=>{ S.done[l.id]=S.done[l.id]||today(); touch(); nav(); const n=nextLesson(), early=EARLY.includes(l.part), go2=n&&(!early||n.part===l.part);
+  $("#nx").innerHTML=(early?'<p class="mut" style="text-align:center">今日はここまででも十分です</p>':"")+(go2?`<button class="btn full" onclick="push(()=>lesson('${n.id}'))">次へ：${esc(n.title)}</button>`:l.part==="ac"?`<button class="btn full" onclick="tab='drill';push(()=>acRun())">グラフを読む練習へ</button>`:l.part==="p0"?`<button class="btn full" onclick="tab='cases';push(()=>miniRun())">ミニ症例へ進む</button>`:l.part==="em"?`<button class="btn full" onclick="tab='drill';push(()=>emRun())">5つの検査をまとめて読む</button>`:`<button class="btn full" onclick="go('cases')">症例へ進む</button>`); })); }
 
 /* ---------- 練習 ---------- */
 function drill(){ head("練習","読む速さと計算を体に入れる"); const seen=PATS.filter((p,i)=>S.cards["p_"+i]).length;
- $("#app").innerHTML=`<div class="lesson"><div class="card"><div class="drill" style="grid-template-columns:1fr"><button onclick="push(()=>acRun())"><b>アシルカルニチンのグラフを読む</b><span>まずはここから。ヒントつき、2人分ずつ（${acDone()}/${ACP.length}）</span></button><button onclick="push(()=>patDrill())"><b>検査パターン</b><span>検査の組み合わせから病気を当てる。8問ずつ（${seen}/${PATS.length} 出題ずみ）</span></button><button onclick="push(()=>calcDrill())"><b>計算ドリル</b><span>自然蛋白と特殊ミルク、mg/kg/日、増量後のmL、糖の投与速度。数字は毎回変わる（これまで ${S.calc.ok}/${S.calc.n} 正解）</span></button></div></div></div>`; }
+ $("#app").innerHTML=`<div class="lesson"><div class="card"><div class="drill" style="grid-template-columns:1fr"><button onclick="push(()=>acRun())"><b>アシルカルニチンのグラフを読む</b><span>まずはここから。ヒントつき、2人分ずつ（${acDone()}/${ACP.length}）</span></button><button onclick="push(()=>emRun())"><b>救急の5つの検査をまとめて読む</b><span>血糖・ガス・アンモニア・乳酸・ケトン。採血の失敗も混ざっています（${emDone()}/${EMP.length}）</span></button><button onclick="push(()=>patDrill())"><b>検査パターン</b><span>検査の組み合わせから病気を当てる。8問ずつ（${seen}/${PATS.length} 出題ずみ）</span></button><button onclick="push(()=>calcDrill())"><b>計算ドリル</b><span>自然蛋白と特殊ミルク、mg/kg/日、増量後のmL、糖の投与速度。数字は毎回変わる（これまで ${S.calc.ok}/${S.calc.n} 正解）</span></button></div></div></div>`; }
 function patDrill(){ head("検査パターン","8問ずつ"); const idx=PATS.map((p,i)=>i), fresh=shuffle(idx.filter(i=>!S.cards["p_"+i])), seen=shuffle(idx.filter(i=>S.cards["p_"+i]));
  $("#app").innerHTML='<div class="lesson"><div id="qz"></div></div>'; $("#qz").appendChild(quizBlock(fresh.concat(seen).slice(0,8).map(i=>patQ(PATS[i],i)),"検査パターン",()=>$("#qz").insertAdjacentHTML("beforeend",'<button class="btn full" onclick="patDrill()">もう8問</button>'))); }
 const rnd=(a,b,s)=>+(a+Math.round(Math.random()*((b-a)/s))*s).toFixed(4), r2=x=>Math.round(x*100)/100, r1=x=>Math.round(x*10)/10, r0=x=>Math.round(x);
