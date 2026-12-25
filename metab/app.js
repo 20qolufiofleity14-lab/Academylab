@@ -63,7 +63,7 @@ function fuRun(){ head("平時の外来","伸びる・食べる・飲む・測�
  $("#app").innerHTML='<div class="lesson"><div id="qz"></div><p class="mut">症例は架空です。実際の変更は、代謝専門医と相談して決めてください。</p></div>'; $("#qz").appendChild(quizBlock(qs.flatMap(fuQs),"平時の外来",()=>$("#qz").insertAdjacentHTML("beforeend",`<div class="row"><button class="btn" onclick="fuRun()">もう2人</button><button class="btn sub" onclick="go('home')">今日はここまで</button></div>`))); }
 const FIVE=["伸びる","食べる","飲む","測る","備える"];
 function cards(){ head("病気ごとの外来カード","診察の前に、1枚だけ見る");
- $("#app").innerHTML=["アミノ酸の病気","有機酸の病気","脂肪酸の病気","糖の病気"].map(g=>`<div class="card"><h3>${g}</h3>${CARDS.filter(c=>c.g===g).map(c=>`<div class="li" onclick="push(()=>cardOf('${c.id}'))"><div class="t">${c.n}<div class="m" style="font-weight:400">${c.s}</div></div><div class="m">›</div></div>`).join("")}</div>`).join("")+SAFE; }
+ $("#app").innerHTML=["アミノ酸の病気","有機酸の病気","脂肪酸の病気","糖の病気","金属の病気"].map(g=>`<div class="card"><h3>${g}</h3>${CARDS.filter(c=>c.g===g).map(c=>`<div class="li" onclick="push(()=>cardOf('${c.id}'))"><div class="t">${c.n}<div class="m" style="font-weight:400">${c.s}</div></div><div class="m">›</div></div>`).join("")}</div>`).join("")+SAFE; }
 function cardOf(id){ const c=CARDS.find(x=>x.id===id); head(c.n,c.s);
  $("#app").innerHTML=`<div class="lesson"><div class="card" style="--pc:#8a4bb5"><h3>まず見る数字</h3><div class="big">${c.main}</div>${c.r.map((x,i)=>`<h4>${i+1}. ${FIVE[i]}</h4><p style="margin:2px 0 8px">${x}</p>`).join("")}<h4>ほかに</h4>${c.more[0]==="<"?c.more:`<p>${c.more}</p>`}${c.diff?`<h4>出典によるちがい</h4><p>${c.diff}</p>`:""}<h4>根拠</h4>${refs(c.ref)}</div>${SAFE}</div>`; }
 /* 外来の計算シート：入力は端末にも同期にも残さない */
