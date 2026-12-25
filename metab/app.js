@@ -53,6 +53,7 @@ function home(){ head("代謝を診る","1日1つ、ゼロから");
  ${d?`<div class="card"><h3>復習が ${d} 件あります</h3><button class="btn sub full" onclick="go('review')">復習する</button></div>`:""}
  ${lsDone("fu")<lsOf("fu").length||fuDone()<FUP.length?`<div class="card"><h3>平時の管理を先にやる</h3><p class="mut" style="margin:0 0 10px">外来で何を見て、何を変えるか（話 ${lsDone("fu")}/${lsOf("fu").length}、練習 ${fuDone()}/${FUP.length}）</p><button class="btn sub full" onclick="${lsDone("fu")<lsOf("fu").length?`tab='learn';push(()=>lesson('${(lsOf("fu").find(l=>!S.done[l.id])||{}).id}'))`:"tab='drill';push(()=>fuRun())"}">ここから始める</button></div>`:""}
  <div class="card" onclick="push(()=>cards())" style="cursor:pointer"><div class="case-li"><div class="t"><b>病気ごとの外来カード</b><span>糖原病・シトリン欠損症も。目標・間隔・備えを1枚で</span></div><span style="color:var(--mut)">›</span></div></div>
+ <a class="card" href="../mito/" style="display:block;color:inherit;text-decoration:none"><div class="case-li"><div class="t"><b>ミトコンドリアの地図</b><span>形・補酵素・検査・食事と薬を、1本につなげる</span></div><span style="color:var(--mut)">›</span></div></a>
  <div class="card" onclick="push(()=>words())" style="cursor:pointer"><div class="case-li"><div class="t"><b>ことば</b><span>NH₃、tHcy、C3…略語が出てきたらここで</span></div><span style="color:var(--mut)">›</span></div></div></div>
  <div><div class="card"><div class="ph" style="display:flex;justify-content:space-between"><h3>進み具合</h3><span class="mut">${streak()}日連続</span></div>${st.map((x,i)=>`<div class="li ${x[2]>=x[3]?"done":""}" onclick="${x[4]}" style="${cur>=0&&i>cur?"opacity:.55":""}"><div class="n">${x[2]>=x[3]?"✓":i+1}</div><div class="t">${x[0]}<div class="m" style="font-weight:400">${x[1]}</div></div><div class="m">${x[2]}/${x[3]}</div></div>`).join("")}<p class="mut" style="margin:8px 0 0">薄い段階は、今は気にしなくて大丈夫です。</p></div></div></div>${SAFE}`; }
 function words(){ head("ことば","略語と用語"); const g=[...new Set(WORDS.map(w=>w[0]))];
@@ -163,3 +164,7 @@ function review(){ head("復習","1・3・7・14・30・60・120日と間をあ�
  if(!d.length){ $("#app").innerHTML=`<div class="lesson">${ch}${dc.length?"":`<div class="card empty"><h3>今日の復習はありません</h3><p>${Object.keys(S.cards).length?"次の復習日になると出てきます。":"レッスンや練習を解くと、ここに復習が出てきます。"}</p><button class="btn sub" onclick="go('learn')">学ぶへ</button></div>`}</div>`; return; }
  $("#app").innerHTML=`<div class="lesson">${ch}<div id="qz"></div></div>`; $("#qz").appendChild(quizBlock(d,"復習",()=>{ nav(); $("#qz").insertAdjacentHTML("beforeend",`<button class="btn full" onclick="${dueQ().length?"review()":"go('home')"}">${dueQ().length?"続ける":"ホームへ"}</button>`); })); }
 render();
+/* 直接リンク（ミトコンドリアの地図などから）。移動したらハッシュを消す */
+{ const m=/^#(l|c)=(\w+)$/.exec(location.hash), id=m&&m[2], fn=!m?null:m[1]==="l"?(LESSONS.some(x=>x.id===id)&&(()=>lesson(id))):(CARDS.some(x=>x.id===id)&&(()=>cardOf(id)));
+ if(fn){ tab="learn"; push(fn); $("#app").insertAdjacentHTML("beforebegin",'<a id="toMito" href="../mito/">‹ ミトコンドリアの地図へもどる</a>'); }
+ document.addEventListener("click",e=>{ if(location.hash&&e.target.closest("#back,#nav button")) history.replaceState(null,"",location.pathname); }); }
