@@ -1,7 +1,7 @@
 /* 端末間の記録そろえ（同じサイトの各アプリ共通）。合鍵が入っている端末だけで動く */
 (function(){
   if(window.LabSync) return;
-  const SKIP=["hub_home_url","sync_cfg","sync_meta","sync_meta_endo","content_key","ui_theme","ui_bg","sync_prog_day"];
+  const SKIP=["hub_home_url","sync_cfg","sync_meta","sync_meta_endo","content_key","ui_theme","ui_bg","ui_home","sync_prog_day"];
   const CFG="sync_cfg", META="sync_meta", FILE=atob("YWNhZGVteS1zeW5jLmpzb24="), KA=atob("ZW5kb19hY2FkZW15X3Yx"), KW="lab_wallet_v1", MARK=atob("YWNhZGVteS1wcml2YXRlLmpzb24="), PROG=atob("YWNhZGVteS1wcm9ncmVzcy5qc29u");
   const SJ=x=>JSON.stringify(x);
   function cfg(){ let c=null; try{ c=JSON.parse(localStorage.getItem(CFG)||"null"); }catch(e){}
