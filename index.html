@@ -1,6 +1,8 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="robots" content="noindex,nofollow,noarchive"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- 画面の高さは起動の瞬間に決まるので、この3つは最初から書いておく（あとから足すと下に隙間が出る） -->
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>404 Not Found</title>
 <style id="nfcss">
 html,body{margin:0;background:#fff}
@@ -30,7 +32,7 @@ html,body{margin:0;background:#fff}
 /* 中身（画面・プログラム・データ）はすべて content.enc に暗号化してある。鍵を持つブラウザだけが開ける。
    鍵は持ち主の非公開Gistに置き、同期のトークンで取ってくる。鍵のないブラウザには404だけを見せる */
 (function(){
-  const KEYK="content_key", CFG="sync_cfg", SFILE=atob("YWNhZGVteS1zeW5jLmpzb24="), KFILE=atob("YWNhZGVteS1rZXkuanNvbg=="), MFILE=atob("YWNhZGVteS1wcml2YXRlLmpzb24="), VER="b1e32a78f8";
+  const KEYK="content_key", CFG="sync_cfg", SFILE=atob("YWNhZGVteS1zeW5jLmpzb24="), KFILE=atob("YWNhZGVteS1rZXkuanNvbg=="), MFILE=atob("YWNhZGVteS1wcml2YXRlLmpzb24="), VER="75376b872a";
   const root=document.getElementById("nfRoot");
   const rd=k=>{ try{ return JSON.parse(localStorage.getItem(k)||"null"); }catch(e){ return null; } };
   let cfg=rd(CFG);
